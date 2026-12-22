@@ -215,14 +215,22 @@ export function DialogBody({ children, style = {} }: DialogBodyProps) {
         overflowX: "hidden",
         scrollbarColor: theme.colors.border,
         scrollbarWidth: 6,
-        paddingLeft: 16,
-        paddingRight: 16,
-        paddingTop: 8,
-        paddingBottom: 16,
-        ...style,
       }}
     >
-      {children}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          width: "100%",
+          paddingLeft: 16,
+          paddingRight: 16,
+          paddingTop: 8,
+          paddingBottom: 16,
+          ...style,
+        }}
+      >
+        {children}
+      </div>
     </div>
   );
 }
