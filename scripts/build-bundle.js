@@ -126,8 +126,9 @@ const buildResult = await Bun.build({
   sourcemap: "external",
   external: [
     "@gpuix/native-darwin-arm64",
-    "@gpuix/native-darwin-universal",
+    "@gpuix/native-linux-x64-gnu",
     "@gpuix/native-win32-x64-msvc",
+    "@gpuix/native-win32-arm64-msvc",
   ],
   define: {
     "process.env.IS_DEV": JSON.stringify(isProd ? "false" : "true"),

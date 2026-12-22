@@ -111,7 +111,7 @@ export function SettingsActions({
       </Row>
 
       <Row gap={10} align="center" style={{ width: "100%" }}>
-        <div style={{ flexGrow: 1, minWidth: 0 }}>
+        <div style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>
           <OpenDgVoodooButton
             featureId="settings.actions.dgvoodoo"
             gameDir={gameDir}
@@ -119,7 +119,7 @@ export function SettingsActions({
           />
         </div>
 
-        <div style={{ flexGrow: 1, minWidth: 0 }}>
+        <div style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>
           <Button
             featureId="settings.actions.freshInstall"
             variant="default"
@@ -140,7 +140,7 @@ export function SettingsActions({
       </Row>
 
       <Row gap={10} align="center" style={{ width: "100%" }}>
-        <div style={{ flexGrow: 1, minWidth: 0 }}>
+        <div style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>
           <Tooltip
             content={cliDisabledReason}
             disabled={isCliAvailable}
@@ -166,7 +166,7 @@ export function SettingsActions({
           </Tooltip>
         </div>
 
-        <div style={{ flexGrow: 1, minWidth: 0 }}>
+        <div style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>
           <Tooltip
             content={cliDisabledReason}
             disabled={isCliAvailable}

@@ -76,7 +76,7 @@ def ensure_native_addon(dist_dir):
         log_info("Copied gpuix-native.win32-x64-msvc.node from node_modules.")
         return
 
-    version = "0.7.0"
+    version = "0.11.0"
     tarball_url = f"https://registry.npmjs.org/@gpuix/native-win32-x64-msvc/-/native-win32-x64-msvc-{version}.tgz"
     log_info(f"Downloading Windows native addon from {tarball_url}...")
     tmp_tar = os.path.join(dist_dir, "addon.tgz")

@@ -1,5 +1,6 @@
 import type { StyleDesc } from "@gpuix/react";
-import { type ReactNode, useRef, useState } from "react";
+import { AnimatePresence, DismissableLayer } from "@gpuix/react";
+import { type ReactNode, useState } from "react";
 import { safeMotion as motion } from "@/components/ui/motion-compat";
 import { theme } from "../theme";
 
@@ -33,20 +34,9 @@ export function Popover({
   style,
 }: PopoverProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const lastClosedOutsideTime = useRef(0);
 
-  const close = () => {
-    lastClosedOutsideTime.current = Date.now();
-    setIsOpen(false);
-  };
-
-  const toggle = () => {
-    if (Date.now() - lastClosedOutsideTime.current < 150) {
-      return;
-    }
-    setIsOpen((prev) => !prev);
-  };
-
+  const close = () => setIsOpen(false);
+  const toggle = () => setIsOpen((prev) => !prev);
   const open = () => setIsOpen(true);
 
   const getMargin = (): StyleDesc => {
@@ -66,39 +56,44 @@ export function Popover({
     <div style={{ position: "relative", display: "inline-flex" }}>
       {trigger({ isOpen, toggle, open, close })}
 
-      {isOpen && (
-        <anchored
-          side={side}
-          align={align}
-          style={{
-            position: "absolute",
-            ...getMargin(),
-          }}
-        >
-          <div onMouseDownOutside={close}>
-            <motion.div
-              animate={{
-                opacity: 1,
-              }}
-              transition={{ duration: 0.12 }}
-              style={{
-                width,
-                backgroundColor: theme.colors.popover,
-                borderColor: theme.colors.border,
-                borderWidth: 1,
-                borderRadius: theme.radius.md,
-                padding: 4,
-                display: "flex",
-                flexDirection: "column",
-                gap: 2,
-                ...style,
-              }}
-            >
-              {children}
-            </motion.div>
-          </div>
-        </anchored>
-      )}
+      <AnimatePresence>
+        {isOpen ? (
+          <anchored
+            key="popover-layer"
+            side={side}
+            align={align}
+            style={{
+              position: "absolute",
+              ...getMargin(),
+            }}
+          >
+            <DismissableLayer onEscapeKeyDown={close}>
+              <div onMouseDownOutside={close}>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.12 }}
+                  style={{
+                    width,
+                    backgroundColor: theme.colors.popover,
+                    borderColor: theme.colors.border,
+                    borderWidth: 1,
+                    borderRadius: theme.radius.md,
+                    padding: 4,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 2,
+                    ...style,
+                  }}
+                >
+                  {children}
+                </motion.div>
+              </div>
+            </DismissableLayer>
+          </anchored>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
@@ -118,13 +113,10 @@ export function PopoverItem({
   disabled = false,
   style,
 }: PopoverItemProps) {
-  const [hovered, setHovered] = useState(false);
-
   return (
     <div
+      tabIndex={disabled ? -1 : 0}
       onClick={disabled ? undefined : onClick}
-      onMouseEnter={() => !disabled && setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       style={{
         paddingLeft: 8,
         paddingRight: 8,
@@ -134,16 +126,21 @@ export function PopoverItem({
         fontSize: 13,
         cursor: disabled ? "default" : "pointer",
         opacity: disabled ? 0.5 : 1,
-        backgroundColor: hovered
-          ? destructive
-            ? theme.colors.destructive
-            : theme.colors.muted
-          : "transparent",
-        color: destructive
-          ? hovered
-            ? theme.colors.destructiveFg
-            : theme.colors.destructive
-          : theme.colors.fg,
+        backgroundColor: "transparent",
+        color: destructive ? theme.colors.destructive : theme.colors.fg,
+        hover: disabled
+          ? undefined
+          : {
+              backgroundColor: destructive ? theme.colors.destructive : theme.colors.muted,
+              color: destructive ? theme.colors.destructiveFg : theme.colors.fg,
+            },
+        focusVisible: disabled
+          ? undefined
+          : {
+              outlineWidth: 1,
+              outlineColor: theme.colors.ring,
+              outlineOffset: -1,
+            },
         display: "flex",
         alignItems: "center",
         justifyContent: "flex-start",
@@ -153,11 +150,7 @@ export function PopoverItem({
       <text
         style={{
           fontFamily: theme.fontFamily,
-          color: destructive
-            ? hovered
-              ? theme.colors.destructiveFg
-              : theme.colors.destructive
-            : theme.colors.fg,
+          color: destructive ? theme.colors.destructive : theme.colors.fg,
           fontSize: 13,
         }}
       >

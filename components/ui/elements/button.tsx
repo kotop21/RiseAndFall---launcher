@@ -1,4 +1,5 @@
 import type { EventPayload, StyleDesc } from "@gpuix/react";
+import { buttonProps as gpuixButtonProps } from "@gpuix/react/button";
 import type { ReactNode } from "react";
 import { useFeatureBadge } from "@/lib/features";
 import { isLowSpecMode } from "../motion-compat";
@@ -107,10 +108,14 @@ export function Button({
     onClick?.();
   };
 
+  const a11yButtonProps = gpuixButtonProps({
+    disabled,
+    onClick: handleDivClick,
+  });
+
   return (
     <div
-      tabIndex={disabled ? -1 : 0}
-      onClick={disabled ? undefined : handleDivClick}
+      {...a11yButtonProps}
       {...tooltipHandlers}
       style={{
         position: style.position ?? "relative",
@@ -131,6 +136,14 @@ export function Button({
         cursor: disabled ? "not-allowed" : "pointer",
         opacity: disabled ? 0.5 : 1,
         hover: disabled ? undefined : { backgroundColor: v.hoverBg, ...(style.hover || {}) },
+        focusVisible: disabled
+          ? undefined
+          : {
+              outlineWidth: 2,
+              outlineColor: theme.colors.ring,
+              outlineOffset: 2,
+              ...(style.focusVisible || {}),
+            },
         ...style,
         active: disabled ? undefined : activeStyle,
       }}

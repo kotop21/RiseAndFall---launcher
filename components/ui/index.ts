@@ -21,12 +21,10 @@ export {
   type DialogFooterProps,
   DialogHeader,
   type DialogHeaderProps,
-  DialogHost,
   type DialogProps,
   DialogProvider,
   DialogTitle,
   type DialogTitleProps,
-  dialogStore,
   useDialog,
 } from "./elements/dialog";
 export { FeatureDot, type FeatureDotProps } from "./elements/feature-dot";
