@@ -30,6 +30,23 @@ import {
 } from "@/ui";
 
 const AUTO_CLOSE_DELAY_MS = 1200;
+const MAX_MANIFEST_CHECK_ATTEMPTS = 3;
+const MANIFEST_RETRY_BASE_DELAY_MS = 1500;
+
+function waitForRetryDelay(delayMs: number, signal: AbortSignal): Promise<boolean> {
+  if (signal.aborted) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve(false);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve(true);
+    }, delayMs);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
 
 type SyncStatus = "idle" | "syncing" | "completed" | "retry_available" | "failed";
 
@@ -50,6 +67,7 @@ export function RequiredModsWatcher({ gameDir = "", activeView }: RequiredModsWa
 
   const mountedRef = useRef(true);
   const checkedDirsRef = useRef<Set<string>>(new Set());
+  const manifestAttemptsRef = useRef<Map<string, number>>(new Map());
   const isSyncActiveRef = useRef(false);
   const activeGameDirRef = useRef("");
   const latestManifestRef = useRef<ManifestResponse | null>(null);
@@ -216,21 +234,49 @@ export function RequiredModsWatcher({ gameDir = "", activeView }: RequiredModsWa
         return;
       }
 
-      checkedDirsRef.current.add(cleanDir);
-
-      let manifest: ManifestResponse;
-      try {
-        manifest = await fetchManifest(controller.signal);
-        installationManager.setCachedManifest(manifest);
-        latestManifestRef.current = manifest;
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          logger.warn("mods", "Silent required-mods manifest check failed:", err);
-        }
+      const priorAttempts = manifestAttemptsRef.current.get(cleanDir) ?? 0;
+      if (priorAttempts >= MAX_MANIFEST_CHECK_ATTEMPTS) {
+        checkedDirsRef.current.add(cleanDir);
         return;
       }
 
-      if (cancelled || controller.signal.aborted || !mountedRef.current) {
+      let manifest: ManifestResponse | null = null;
+      for (let attempt = priorAttempts + 1; attempt <= MAX_MANIFEST_CHECK_ATTEMPTS; attempt++) {
+        if (cancelled || controller.signal.aborted || !mountedRef.current) {
+          return;
+        }
+
+        try {
+          manifest = await fetchManifest(controller.signal);
+          installationManager.setCachedManifest(manifest);
+          latestManifestRef.current = manifest;
+          checkedDirsRef.current.add(cleanDir);
+          break;
+        } catch (err) {
+          if (cancelled || controller.signal.aborted || !mountedRef.current) {
+            return;
+          }
+          manifestAttemptsRef.current.set(cleanDir, attempt);
+          logger.warn(
+            "mods",
+            `Silent required-mods manifest check failed (attempt ${attempt}/${MAX_MANIFEST_CHECK_ATTEMPTS}):`,
+            err,
+          );
+          if (attempt >= MAX_MANIFEST_CHECK_ATTEMPTS) {
+            checkedDirsRef.current.add(cleanDir);
+            return;
+          }
+          const shouldContinue = await waitForRetryDelay(
+            MANIFEST_RETRY_BASE_DELAY_MS * attempt,
+            controller.signal,
+          );
+          if (!shouldContinue || cancelled || controller.signal.aborted || !mountedRef.current) {
+            return;
+          }
+        }
+      }
+
+      if (!manifest || cancelled || controller.signal.aborted || !mountedRef.current) {
         return;
       }
 
