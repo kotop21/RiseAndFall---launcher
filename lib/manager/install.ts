@@ -26,6 +26,7 @@ import { recordInstalledFiles, scanFileStats } from "./install-manifest";
 import { ensureInstallDir } from "./install-path";
 import { recordInstalledMod } from "./mods-storage";
 
+export * from "./backups";
 export * from "./install-manager";
 export * from "./install-manifest";
 export * from "./install-path";
