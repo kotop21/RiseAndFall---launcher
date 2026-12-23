@@ -2,7 +2,11 @@ import { describe, expect, it } from "bun:test";
 import { exists, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { API_ROUTES } from "@/lib/api/client";
+import {
+  API_ROUTES,
+  filterCompatiblePackages,
+  isPackageCompatibleWithLauncher,
+} from "@/lib/api/client";
 import {
   downloadFromMirrors,
   fetchManifest,
@@ -14,6 +18,27 @@ import type { LauncherAppError } from "@/lib/errors";
 describe("API: Routes Builder", () => {
   it("builds correct manifest route", () => {
     expect(API_ROUTES.manifest).toContain("/manifest?v=3");
+  });
+
+  it("filters packages by min_launcher_version", () => {
+    expect(isPackageCompatibleWithLauncher({}, "2.2.0")).toBe(true);
+    expect(isPackageCompatibleWithLauncher({ min_launcher_version: "" }, "2.2.0")).toBe(true);
+    expect(isPackageCompatibleWithLauncher({ min_launcher_version: "2.0.0" }, "2.2.0")).toBe(true);
+    expect(isPackageCompatibleWithLauncher({ min_launcher_version: "2.2" }, "2.2.0")).toBe(true);
+    expect(isPackageCompatibleWithLauncher({ min_launcher_version: "2.2.0" }, "2.2.0")).toBe(true);
+    expect(isPackageCompatibleWithLauncher({ min_launcher_version: "2.3" }, "2.2.0")).toBe(false);
+    expect(isPackageCompatibleWithLauncher({ min_launcher_version: "22.2" }, "2.2.0")).toBe(false);
+    expect(isPackageCompatibleWithLauncher({ min_launcher_version: "22.2" }, "22.2.0")).toBe(true);
+
+    const filtered = filterCompatiblePackages(
+      [
+        { id: "game", name: "Game", mirrors: [] },
+        { id: "mod_ok", name: "OK", mirrors: [], min_launcher_version: "1.0.0" },
+        { id: "mod_future", name: "Future", mirrors: [], min_launcher_version: "99.0.0" },
+      ],
+      "2.2.0",
+    );
+    expect(filtered.map((p) => p.id)).toEqual(["game", "mod_ok"]);
   });
 
   it("builds correct online & health routes", () => {

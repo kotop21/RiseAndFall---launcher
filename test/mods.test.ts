@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { ManifestPackage } from "@/lib/api";
+import type { ManifestPackage, ManifestResponse } from "@/lib/api";
 import { createLauncherError } from "@/lib/errors";
 import {
   backupGameFile,
@@ -877,5 +877,28 @@ describe("Mods: Dependencies & Conflict Detection", () => {
       "Data/other.dat",
     ]);
     expect(conflicts).toEqual([{ modId: "mod_a", files: ["data/ui/MENU.dat"] }]);
+  });
+
+  it("ignores mods whose min_launcher_version is higher than the current launcher", async () => {
+    const manifest: ManifestResponse = {
+      version: "3.0.0",
+      required_mods: ["mod_ok", "mod_future"],
+      packages: [
+        { id: "mod_no_ver", name: "No Version", mirrors: [] },
+        { id: "mod_ok", name: "Compatible", mirrors: [], min_launcher_version: "1.0.0" },
+        { id: "mod_future", name: "Future Only", mirrors: [], min_launcher_version: "99.0.0" },
+      ],
+    };
+
+    await mkdir(TEST_DIR, { recursive: true });
+    try {
+      const state = await evaluateModsState(TEST_DIR, manifest);
+      expect(state.mods.map((m) => m.id)).toEqual(["mod_no_ver", "mod_ok"]);
+
+      const pending = await getRequiredModsToSync(TEST_DIR, manifest);
+      expect(pending.map((m) => m.id)).toEqual(["mod_ok"]);
+    } finally {
+      await rm(TEST_DIR, { recursive: true, force: true });
+    }
   });
 });

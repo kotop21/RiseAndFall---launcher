@@ -1,7 +1,12 @@
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, rm, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { downloadFromMirrors, type ManifestPackage, type ManifestResponse } from "@/lib/api";
+import {
+  downloadFromMirrors,
+  isPackageCompatibleWithLauncher,
+  type ManifestPackage,
+  type ManifestResponse,
+} from "@/lib/api";
 import { createLauncherError, type LauncherAppError, normalizeError } from "@/lib/errors";
 import { extractZip } from "@/lib/explorer/extract";
 import { logger } from "@/lib/logger";
@@ -248,7 +253,9 @@ export async function evaluateModsState(
   manifest: ManifestResponse,
 ): Promise<ModsStateSnapshot> {
   const cleanDir = gameDir.trim();
-  const mods = (manifest.packages || []).filter((pkg) => pkg.id.startsWith("mod_"));
+  const mods = (manifest.packages || []).filter(
+    (pkg) => pkg.id.startsWith("mod_") && isPackageCompatibleWithLauncher(pkg),
+  );
   const requiredModIds = extractRequiredModIds(manifest);
 
   if (!cleanDir || !existsSync(cleanDir)) {

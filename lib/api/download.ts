@@ -5,7 +5,12 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createLauncherError, LauncherAppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
-import { API_ROUTES, type ManifestPackage, type ManifestResponse } from "./client";
+import {
+  API_ROUTES,
+  filterCompatiblePackages,
+  type ManifestPackage,
+  type ManifestResponse,
+} from "./client";
 
 export type { ManifestPackage, ManifestResponse };
 
@@ -60,7 +65,19 @@ export async function fetchManifest(signal?: AbortSignal): Promise<ManifestRespo
       throw createLauncherError("MANIFEST_FAILED", desc);
     }
 
-    return data;
+    const rawCount = data.packages.length;
+    const compatiblePackages = filterCompatiblePackages(data.packages);
+    if (compatiblePackages.length < rawCount) {
+      logger.info(
+        "manifest",
+        `Filtered out ${rawCount - compatiblePackages.length} package(s) requiring a newer launcher version`,
+      );
+    }
+
+    return {
+      ...data,
+      packages: compatiblePackages,
+    };
   } catch (err: unknown) {
     const isAbort =
       signal?.aborted ||

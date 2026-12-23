@@ -7,6 +7,7 @@ import {
   fetchManifest,
   formatSpeed,
   getInstallPackageQueue,
+  isPackageCompatibleWithLauncher,
   type ManifestPackage,
   type ManifestResponse,
 } from "@/lib/api";
@@ -240,7 +241,7 @@ async function doInstallGamePackage({
   const packages: ManifestPackage[] = [];
   for (const id of targetIds) {
     const pkg = manifest.packages.find((p) => p.id === id);
-    if (pkg) {
+    if (pkg && isPackageCompatibleWithLauncher(pkg)) {
       packages.push(pkg);
     }
   }
