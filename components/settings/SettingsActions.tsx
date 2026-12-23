@@ -113,7 +113,7 @@ export function SettingsActions({
         <div style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>
           <Button
             featureId="settings.actions.freshInstall"
-            variant="default"
+            variant="secondary"
             size="sm"
             disabled={isNewInstallDisabled}
             onClick={onOpenNewInstall}
@@ -122,7 +122,7 @@ export function SettingsActions({
             <Row gap={8} align="center" justify="center">
               <Download
                 size={14}
-                color={isNewInstallDisabled ? theme.colors.mutedFg : theme.colors.primaryFg}
+                color={isNewInstallDisabled ? theme.colors.mutedFg : theme.colors.fg}
               />
               {t("buttons.freshInstall")}
             </Row>
