@@ -67,8 +67,6 @@ def ensure_docker():
 def ensure_native_addon(dist_dir):
     os.makedirs(dist_dir, exist_ok=True)
     target_node = os.path.join(dist_dir, "gpuix-native.win32-x64-msvc.node")
-    if os.path.exists(target_node) and os.path.getsize(target_node) > 1024 * 1024:
-        return
 
     npm_pkg_node = os.path.join("node_modules", "@gpuix", "native-win32-x64-msvc", "gpuix-native.win32-x64-msvc.node")
     if os.path.exists(npm_pkg_node):
@@ -76,7 +74,19 @@ def ensure_native_addon(dist_dir):
         log_info("Copied gpuix-native.win32-x64-msvc.node from node_modules.")
         return
 
+    if os.path.exists(target_node) and os.path.getsize(target_node) > 1024 * 1024:
+        return
+
     version = "0.11.0"
+    try:
+        with open("package.json", "r", encoding="utf-8") as f:
+            pkg = json.load(f)
+        raw_ver = pkg.get("devDependencies", {}).get("@gpuix/native-win32-x64-msvc", "")
+        if isinstance(raw_ver, str) and raw_ver.strip():
+            version = raw_ver.strip().lstrip("^~")
+    except Exception as exc:
+        log_warn(f"Failed reading package.json for native addon version, using {version}: {exc}")
+
     tarball_url = f"https://registry.npmjs.org/@gpuix/native-win32-x64-msvc/-/native-win32-x64-msvc-{version}.tgz"
     log_info(f"Downloading Windows native addon from {tarball_url}...")
     tmp_tar = os.path.join(dist_dir, "addon.tgz")

@@ -44,6 +44,7 @@ export function GameProfiles({ config, onChangeConfig, onOpenInstall }: GameProf
     try {
       await onChangeConfig(switchActiveProfile(config, slotId));
     } catch (err) {
+      logger.error("profile", `switch failed (${activeProfileId} -> ${slotId})`, err);
       toast(formatErrorToast(err, "CONFIG_WRITE_FAILED"));
     }
   };
@@ -86,6 +87,7 @@ export function GameProfiles({ config, onChangeConfig, onOpenInstall }: GameProf
         await onChangeConfig(updateProfileInConfig(config, activeProfileId, { path: pickedPath }));
       }
     } catch (err) {
+      logger.error("profile", `select game path failed (${activeProfileId})`, err);
       toast(formatErrorToast(err, "FS_ACCESS_DENIED"));
     } finally {
       setIsPickingFolder(false);

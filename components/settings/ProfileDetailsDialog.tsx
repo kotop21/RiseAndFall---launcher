@@ -151,6 +151,7 @@ export function ProfileDetailsDialog({
         setDraftPath(pickedPath);
       }
     } catch (err) {
+      logger.error("settings", `select game path failed (${activeProfileId})`, err);
       toast(formatErrorToast(err, "FS_ACCESS_DENIED"));
     } finally {
       setIsPickingFolder(false);
@@ -264,6 +265,7 @@ export function ProfileDetailsDialog({
         clearCountdown();
         onOpenChange(false);
       } catch (err) {
+        logger.error("settings", `delete game profile failed (${activeProfileId})`, err);
         toast(formatErrorToast(err, "UNKNOWN_ERROR"));
       } finally {
         setIsDeleting(false);

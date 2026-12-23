@@ -434,22 +434,26 @@ export function FilePickerTrigger({
   const { pickFile, pickFiles, pickFolder, pickFolders } = useFileDialog();
 
   const handlePick = async () => {
-    if (mode === "folder") {
-      if (options.multiple) {
-        const res = await pickFolders(options);
-        if (res) onSelect(res);
+    try {
+      if (mode === "folder") {
+        if (options.multiple) {
+          const res = await pickFolders(options);
+          if (res) onSelect(res);
+        } else {
+          const res = await pickFolder(options);
+          if (res) onSelect(res);
+        }
       } else {
-        const res = await pickFolder(options);
-        if (res) onSelect(res);
+        if (options.multiple) {
+          const res = await pickFiles(options);
+          if (res) onSelect(res);
+        } else {
+          const res = await pickFile(options);
+          if (res) onSelect(res);
+        }
       }
-    } else {
-      if (options.multiple) {
-        const res = await pickFiles(options);
-        if (res) onSelect(res);
-      } else {
-        const res = await pickFile(options);
-        if (res) onSelect(res);
-      }
+    } catch (err) {
+      logger.error("file-picker", "FilePickerTrigger pick failed", err);
     }
   };
 
