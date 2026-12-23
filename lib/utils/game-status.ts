@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { hasSettingsCli } from "@/lib/settings-cli";
-import { hasDgVoodooCplExe, hasRiseAndFallExe } from "./game-files";
+import { hasRiseAndFallExe } from "./game-files";
 
 export interface GameStatus {
   gameExists: boolean;
-  dgVoodooExists: boolean;
   cliExists: boolean;
   isValidating: boolean;
   recheck: () => Promise<void>;
@@ -15,7 +14,6 @@ const statusCache = new Map<
   string,
   {
     gameExists: boolean;
-    dgVoodooExists: boolean;
     cliExists: boolean;
     timestamp: number;
   }
@@ -41,15 +39,11 @@ export async function checkGameFiles(gameDir?: string | null, forceRefresh = fal
     return cached;
   }
 
-  const [gameExists, dgVoodooExists] = await Promise.all([
-    hasRiseAndFallExe(cleanDir),
-    hasDgVoodooCplExe(cleanDir),
-  ]);
+  const gameExists = await hasRiseAndFallExe(cleanDir);
   const cliExists = hasSettingsCli(forceRefresh);
 
   const result = {
     gameExists,
-    dgVoodooExists,
     cliExists,
     timestamp: now,
   };
@@ -73,7 +67,6 @@ export function useGameStatus(gameDir?: string | null): GameStatus {
     const cached = statusCache.get(cleanDir);
     return {
       gameExists: cached?.gameExists ?? false,
-      dgVoodooExists: cached?.dgVoodooExists ?? false,
       cliExists: cached?.cliExists ?? hasSettingsCli(),
       isValidating: !cached,
     };
@@ -88,7 +81,6 @@ export function useGameStatus(gameDir?: string | null): GameStatus {
       if (isMountedRef.current) {
         setStatus({
           gameExists: res.gameExists,
-          dgVoodooExists: res.dgVoodooExists,
           cliExists: res.cliExists,
           isValidating: false,
         });

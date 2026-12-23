@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Folder, FolderOpen, RotateCcw, Trash2 } from "@/icon";
+import { OpenGameFolderButton } from "@/components/OpenGameFolderButton";
+import { Check, Folder, RotateCcw, Trash2 } from "@/icon";
 import { getActiveProfileMeta, updateProfileInConfig } from "@/lib/config";
 import type { LauncherConfig } from "@/lib/config/types";
 import { formatErrorToast } from "@/lib/errors";
-import { openFolderInExplorer } from "@/lib/explorer/open";
 import { useTranslation } from "@/lib/lang";
 import { logger } from "@/lib/logger";
 import { uninstallGameProfile } from "@/lib/manager/uninstall";
@@ -90,11 +90,10 @@ export function ProfileDetailsDialog({
   const isSlotConfigured = Boolean(draftPath.trim());
   const { gameExists, isValidating } = useGameStatus(draftPath);
   const isSlotActionDisabled = !isSlotConfigured || isValidating || !gameExists || isDeleting;
-  const isOpenFolderDisabled = !isSlotConfigured || isValidating || !gameExists;
 
   const getSlotActionDisabledReason = () => {
     if (isDeleting) return t("buttons.deleting");
-    if (!isSlotConfigured) return t("toasts.dgvPathRequiredDesc");
+    if (!isSlotConfigured) return t("toasts.gamePathRequiredDesc");
     if (isValidating) return t("install.processing");
     if (!gameExists) return t("toasts.gameMissingDesc");
     return "";
@@ -155,23 +154,6 @@ export function ProfileDetailsDialog({
       toast(formatErrorToast(err, "FS_ACCESS_DENIED"));
     } finally {
       setIsPickingFolder(false);
-    }
-  };
-
-  const handleOpenFolder = () => {
-    const cleanDir = draftPath.trim();
-    if (!cleanDir) {
-      toast({
-        description: t("toasts.dgvPathRequiredDesc"),
-        type: "warn",
-      });
-      return;
-    }
-    if (!openFolderInExplorer(cleanDir)) {
-      toast({
-        description: t("errors.TARGET_DIR_INVALID.description"),
-        type: "error",
-      });
     }
   };
 
@@ -359,40 +341,31 @@ export function ProfileDetailsDialog({
               </Muted>
             </Column>
 
-            <Row gap={8} align="center" style={{ width: "100%", flexWrap: "wrap", paddingTop: 4 }}>
-              <Tooltip content={slotDisabledReason} disabled={!isOpenFolderDisabled} side="top">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={isOpenFolderDisabled}
-                  onClick={handleOpenFolder}
-                >
-                  <Row gap={6} align="center">
-                    <FolderOpen
-                      size={14}
-                      color={isOpenFolderDisabled ? theme.colors.mutedFg : theme.colors.fg}
-                    />
-                    {t("buttons.openFolder")}
-                  </Row>
-                </Button>
-              </Tooltip>
+            <Row
+              justify="between"
+              align="center"
+              style={{ width: "100%", flexWrap: "wrap", gap: 8, paddingTop: 4 }}
+            >
+              <Row gap={8} align="center" style={{ flexWrap: "wrap" }}>
+                <OpenGameFolderButton gameDir={draftPath} disabled={isDeleting} />
 
-              <Tooltip content={slotDisabledReason} disabled={!isSlotActionDisabled} side="top">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={isSlotActionDisabled}
-                  onClick={handleReinstall}
-                >
-                  <Row gap={6} align="center">
-                    <RotateCcw
-                      size={14}
-                      color={isSlotActionDisabled ? theme.colors.mutedFg : theme.colors.fg}
-                    />
-                    {t("buttons.reinstall")}
-                  </Row>
-                </Button>
-              </Tooltip>
+                <Tooltip content={slotDisabledReason} disabled={!isSlotActionDisabled} side="top">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={isSlotActionDisabled}
+                    onClick={handleReinstall}
+                  >
+                    <Row gap={6} align="center">
+                      <RotateCcw
+                        size={14}
+                        color={isSlotActionDisabled ? theme.colors.mutedFg : theme.colors.fg}
+                      />
+                      {t("buttons.reinstall")}
+                    </Row>
+                  </Button>
+                </Tooltip>
+              </Row>
 
               <Tooltip content={slotDisabledReason} disabled={!isSlotActionDisabled} side="top">
                 <Button

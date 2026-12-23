@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { OpenDgVoodooButton } from "@/components/OpenDgVoodooButton";
 import { Download, Upload, Wrench } from "@/icon";
 import { createLauncherError, formatErrorToast } from "@/lib/errors";
 import { useTranslation } from "@/lib/lang";
@@ -111,14 +110,6 @@ export function SettingsActions({
       </Row>
 
       <Row gap={10} align="center" style={{ width: "100%" }}>
-        <div style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>
-          <OpenDgVoodooButton
-            featureId="settings.actions.dgvoodoo"
-            gameDir={gameDir}
-            style={{ width: "100%" }}
-          />
-        </div>
-
         <div style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>
           <Button
             featureId="settings.actions.freshInstall"

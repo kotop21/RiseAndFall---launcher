@@ -105,9 +105,7 @@ describe("Features: Baseline & Migration Specs", () => {
     expect(isBadgeUnseen("settings.profiles.browse", migratingSeenBadges, allFeatures)).toBe(false);
     expect(isBadgeUnseen("settings.profiles.save", migratingSeenBadges, allFeatures)).toBe(false);
     expect(isBadgeUnseen("settings.profiles.revert", migratingSeenBadges, allFeatures)).toBe(false);
-    expect(isBadgeUnseen("settings.actions.dgvoodoo", migratingSeenBadges, allFeatures)).toBe(
-      false,
-    );
+    expect(isBadgeUnseen("settings.actions.export", migratingSeenBadges, allFeatures)).toBe(false);
     expect(isBadgeUnseen("settings.language", migratingSeenBadges, allFeatures)).toBe(false);
     expect(isBadgeUnseen("welcome.browse", migratingSeenBadges, allFeatures)).toBe(false);
     expect(isBadgeUnseen("welcome.install", migratingSeenBadges, allFeatures)).toBe(false);

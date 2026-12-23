@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { ProfileSwitcher } from "@/components/ProfileSwitcher";
 import { ProfileDetailsDialog } from "@/components/settings/ProfileDetailsDialog";
-import { Calendar, Layers, Tag, Wrench } from "@/icon";
+import { Calendar, Tag, Wrench } from "@/icon";
 import { switchActiveProfile } from "@/lib/config";
 import type { LauncherConfig } from "@/lib/config/types";
 import { useTranslation } from "@/lib/lang";
 import { logger } from "@/lib/logger";
-import { useGameStatus } from "@/lib/utils/game-status";
 import { getLauncherVersion } from "@/lib/utils/version";
 import { Badge, Button, Column, H1, Muted, Row, Tooltip, theme } from "@/ui";
 
@@ -30,7 +29,6 @@ interface GameStatusHeaderProps {
 
 export function GameStatusHeader({ config, onChangeConfig, onOpenInstall }: GameStatusHeaderProps) {
   const { t, lang } = useTranslation();
-  const { dgVoodooExists: isDgVoodooReady } = useGameStatus(config.gameDir);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   const handleSelectSlot = async (slotId: string) => {
@@ -114,13 +112,6 @@ export function GameStatusHeader({ config, onChangeConfig, onOpenInstall }: Game
           <Row gap={6} align="center">
             <Tag size={12} color={theme.colors.mutedFg} />
             {launcherLabel}
-          </Row>
-        </Badge>
-
-        <Badge variant={isDgVoodooReady ? "success" : "destructive"}>
-          <Row gap={6} align="center">
-            <Layers size={12} color={theme.colors.fg} />
-            {isDgVoodooReady ? t("main.dgVoodooReady") : t("main.dgVoodooMissing")}
           </Row>
         </Badge>
 

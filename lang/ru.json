@@ -13,8 +13,6 @@
   },
   "main": {
     "title": "Rise And Fall: Civilization at War",
-    "dgVoodooReady": "dgVoodoo Готов",
-    "dgVoodooMissing": "dgVoodoo Отсутствует",
     "latestUpdate": "Последнее",
     "lastLaunch": "Последний запуск: {date}",
     "neverPlayed": "Еще не запускалась",
@@ -84,7 +82,6 @@
     "browse": "Обзор",
     "download": "Скачать игру",
     "reinstall": "Переустановить игру",
-    "openDgVoodoo": "Настройки dgVoodoo",
     "exportSettings": "Экспорт настроек игры",
     "importSettings": "Импорт настроек игры",
     "save": "Сохранить",
@@ -107,10 +104,6 @@
     "GAME_EXE_NOT_FOUND": {
       "title": "Игра не найдена",
       "description": "RiseAndFall.exe не найден в указанной папке."
-    },
-    "DGV_EXE_NOT_FOUND": {
-      "title": "dgVoodoo отсутствует",
-      "description": "dgVoodooCpl.exe не найден в папке игры."
     },
     "TARGET_DIR_REQUIRED": {
       "title": "Укажите путь",
@@ -231,8 +224,7 @@
   "toasts": {
     "welcomeAccessDeniedDesc": "Не удалось открыть выбор папки.",
     "gameMissingDesc": "RiseAndFall.exe не найден в папке с игрой.",
-    "dgvPathRequiredDesc": "Сначала выберите папку с игрой.",
-    "dgvOsUnsupportedDesc": "Панель управления требует Windows.",
+    "gamePathRequiredDesc": "Сначала выберите папку с игрой.",
     "settingsSavedDesc": "Параметры успешно обновлены.",
     "profileClearedDesc": "Путь удален из текущего слота.",
     "gameDeletedDesc": "Файлы игры удалены, профиль очищен.",
