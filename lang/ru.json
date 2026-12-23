@@ -94,7 +94,6 @@
     "deleteCountdown": "Удалить ({n}с)",
     "deleting": "Удаление...",
     "freshInstall": "Новая установка игры",
-    "openFolder": "Открыть папку",
     "profileSettings": "Параметры",
     "retry": "Попробовать еще раз",
     "donate": "Донат",
@@ -219,7 +218,11 @@
     "installing": "Установка...",
     "uninstalling": "Удаление...",
     "error": "Ошибка",
-    "noMods": "Модификации не найдены"
+    "noMods": "Модификации не найдены",
+    "dependenciesTitle": "Требуются зависимости",
+    "dependenciesDesc": "Для установки «{name}» сначала будут установлены следующие зависимости:",
+    "conflictTitle": "Конфликт модификаций",
+    "conflictDesc": "Мод «{name}» заменяет файлы, которые уже используются другими модами. Вы действительно хотите установить его?"
   },
   "toasts": {
     "welcomeAccessDeniedDesc": "Не удалось открыть выбор папки.",
@@ -249,6 +252,7 @@
     "modDisabledDesc": "Мод «{name}» успешно удален.",
     "modInstalledDesc": "Мод «{name}» успешно установлен.",
     "modInstallErrorDesc": "Ошибка установки: {error}.",
-    "modUninstallErrorDesc": "Ошибка при удалении мода: {error}."
+    "modUninstallErrorDesc": "Ошибка при удалении мода: {error}.",
+    "modConflictRemovedDesc": "Мод «{name}» удален. Из-за конфликта файлов также удалены: {conflicts}. Оригинальные файлы восстановлены."
   }
 }

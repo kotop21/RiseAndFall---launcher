@@ -1,6 +1,8 @@
 import { getResolvedDevApiUrl, IS_DEV_BUILD } from "@/lib/dev";
 import { createLauncherError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
+import { compareVersions } from "@/lib/updater/compare";
+import { getLauncherVersion } from "@/lib/utils/version";
 
 export function getBaseUrl(): string {
   if (IS_DEV_BUILD) {
@@ -28,7 +30,7 @@ export const API_ROUTES = {
     return `${getBaseUrl()}/online/count`;
   },
   get manifest() {
-    return `${getBaseUrl()}/manifest?v=2`;
+    return `${getBaseUrl()}/manifest?v=3`;
   },
   get launcherInfo() {
     return `${getBaseUrl()}/launcher/info`;
@@ -65,6 +67,12 @@ export interface ManifestPackage {
   size?: number | string;
   author?: string;
   category?: "graphics" | "qol" | "audio" | "gameplay" | string;
+  min_launcher_version?: string;
+  dependencies?: string[];
+  depends?: string[];
+  depends_on?: string[];
+  deps?: string[];
+  requires?: string[];
 }
 
 export interface ManifestResponse {
@@ -73,6 +81,24 @@ export interface ManifestResponse {
   required_mods?: string[];
   packages: ManifestPackage[];
   [key: `install_${string}`]: string[] | unknown;
+}
+
+export function isPackageCompatibleWithLauncher(
+  pkg: Pick<ManifestPackage, "min_launcher_version">,
+  currentVersion: string = getLauncherVersion(),
+): boolean {
+  const rawMin =
+    typeof pkg.min_launcher_version === "string" ? pkg.min_launcher_version.trim() : "";
+  if (!rawMin) return true;
+  const normalizedMin = rawMin.replace(/^>=\s*/, "");
+  return compareVersions(currentVersion, normalizedMin) >= 0;
+}
+
+export function filterCompatiblePackages(
+  packages: ManifestPackage[],
+  currentVersion: string = getLauncherVersion(),
+): ManifestPackage[] {
+  return packages.filter((pkg) => isPackageCompatibleWithLauncher(pkg, currentVersion));
 }
 
 export function getInstallLanguages(manifest: ManifestResponse): string[] {
@@ -94,7 +120,7 @@ export function getInstallPackageQueue(manifest: ManifestResponse, lang: string)
   }
   throw createLauncherError(
     "MANIFEST_FAILED",
-    `Manifest v2 does not specify package queue for language: ${customKey}`,
+    `Manifest v3 does not specify package queue for language: ${customKey}`,
   );
 }
 

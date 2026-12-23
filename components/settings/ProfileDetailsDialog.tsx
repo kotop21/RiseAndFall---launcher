@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { OpenGameFolderButton } from "@/components/OpenGameFolderButton";
 import { Check, Folder, RotateCcw, Trash2 } from "@/icon";
 import { getActiveProfileMeta, updateProfileInConfig } from "@/lib/config";
 import type { LauncherConfig } from "@/lib/config/types";
@@ -349,8 +348,6 @@ export function ProfileDetailsDialog({
               style={{ width: "100%", flexWrap: "wrap", gap: 8, paddingTop: 4 }}
             >
               <Row gap={8} align="center" style={{ flexWrap: "wrap" }}>
-                <OpenGameFolderButton gameDir={draftPath} disabled={isDeleting} />
-
                 <Tooltip content={slotDisabledReason} disabled={!isSlotActionDisabled} side="top">
                   <Button
                     variant="secondary"

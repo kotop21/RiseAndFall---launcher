@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { ManifestPackage } from "@/lib/api";
+import type { ManifestPackage, ManifestResponse } from "@/lib/api";
 import { createLauncherError } from "@/lib/errors";
 import {
   backupGameFile,
@@ -23,6 +23,7 @@ import {
 import {
   checkAllModsStatus,
   evaluateModsState,
+  extractModDependencies,
   extractRequiredModIds,
   formatByteProgress,
   formatByteSize,
@@ -32,11 +33,13 @@ import {
   installRequiredModsQueue,
   type ModInstallStatus,
   type ModQueueProgress,
+  resolveModInstallOrder,
   sortModsForDisplay,
   syncLocalModsWithDisk,
   uninstallMod,
 } from "@/lib/manager/mod-service";
 import {
+  findConflictingInstalledMods,
   loadModsManifest,
   recordInstalledMod,
   removeInstalledMod,
@@ -725,32 +728,177 @@ describe("Mods System: Original File Backups & Restore", () => {
     expect(existsSync(getBackupsDir(TEST_DIR))).toBe(false);
   });
 
-  it("keeps file intact if another mod still uses it or if its backup is missing", async () => {
+  it("removes all conflicting mods and restores original backup on uninstall", async () => {
+    const exePath = join(TEST_DIR, "RiseAndFall.exe");
+    const extraPath = join(TEST_DIR, "Data", "mod_b_only.txt");
+    await mkdir(join(TEST_DIR, "Data"), { recursive: true });
+    await writeFile(exePath, "orig-exe", "utf-8");
+    await backupGameFile(TEST_DIR, "RiseAndFall.exe");
+    await writeFile(exePath, "mod-b-exe", "utf-8");
+    await writeFile(extraPath, "extra", "utf-8");
+
+    await recordInstalledMod(TEST_DIR, "mod_a", "ha", ["RiseAndFall.exe"], "RiseAndFall.exe", [
+      "RiseAndFall.exe",
+    ]);
+    await recordInstalledMod(
+      TEST_DIR,
+      "mod_b",
+      "hb",
+      ["RiseAndFall.exe", "Data/mod_b_only.txt"],
+      "RiseAndFall.exe",
+    );
+
+    const resA = await removeInstalledMod(TEST_DIR, "mod_a");
+    expect(resA.success).toBe(true);
+    expect(resA.removedConflictModIds).toEqual(["mod_b"]);
+    expect(resA.restoredCount).toBe(1);
+    expect(resA.removedCount).toBe(1);
+    expect(await readFile(exePath, "utf-8")).toBe("orig-exe");
+    expect(existsSync(extraPath)).toBe(false);
+    expect(hasBackupFile(TEST_DIR, "RiseAndFall.exe")).toBe(false);
+
+    const manifestAfter = await loadModsManifest(TEST_DIR);
+    expect(Object.keys(manifestAfter.mods)).toEqual([]);
+  });
+
+  it("keeps file intact if its backup is missing during uninstall", async () => {
     const exePath = join(TEST_DIR, "RiseAndFall.exe");
     await writeFile(exePath, "orig-exe", "utf-8");
     await backupGameFile(TEST_DIR, "RiseAndFall.exe");
     await writeFile(exePath, "mod-exe", "utf-8");
 
-    await recordInstalledMod(TEST_DIR, "mod_a", "ha", ["RiseAndFall.exe"], "RiseAndFall.exe", [
-      "RiseAndFall.exe",
-    ]);
-    await recordInstalledMod(TEST_DIR, "mod_b", "hb", ["RiseAndFall.exe"], "RiseAndFall.exe", [
+    await recordInstalledMod(TEST_DIR, "mod_only", "ha", ["RiseAndFall.exe"], "RiseAndFall.exe", [
       "RiseAndFall.exe",
     ]);
 
-    // Removing mod_a must leave exe and backup untouched because mod_b still references it
-    const resA = await removeInstalledMod(TEST_DIR, "mod_a");
-    expect(resA.success).toBe(true);
-    expect(resA.restoredCount).toBe(0);
-    expect(await readFile(exePath, "utf-8")).toBe("mod-exe");
-    expect(hasBackupFile(TEST_DIR, "RiseAndFall.exe")).toBe(true);
-
-    // Simulate user deleting the backup manually before uninstalling mod_b
+    // Simulate user deleting the backup manually before uninstalling
     await rm(getBackupsDir(TEST_DIR), { recursive: true, force: true });
-    const resB = await removeInstalledMod(TEST_DIR, "mod_b");
-    expect(resB.success).toBe(true);
-    expect(resB.restoredCount).toBe(0);
-    expect(resB.removedCount).toBe(0);
+    const res = await removeInstalledMod(TEST_DIR, "mod_only");
+    expect(res.success).toBe(true);
+    expect(res.restoredCount).toBe(0);
+    expect(res.removedCount).toBe(0);
     expect(existsSync(exePath)).toBe(true);
+  });
+});
+
+describe("Mods: Dependencies & Conflict Detection", () => {
+  it("extracts dependencies from aliases, deduplicates, preserves order, and skips self", () => {
+    const pkg = {
+      id: "mod_user",
+      name: "User Mod",
+      mirrors: [],
+      dependencies: ["mod_launcher", "mod_rafloader", "mod_user", "MOD_USER"],
+      depends: ["mod_rafloader", "mod_audio", "User Mod"],
+      depends_on: "mod_hd",
+      deps: ["mod_audio", "  ", "mod_user"],
+      requires: ["mod_qol"],
+    } as unknown as ManifestPackage;
+
+    expect(extractModDependencies(pkg)).toEqual([
+      "mod_launcher",
+      "mod_rafloader",
+      "mod_audio",
+      "mod_hd",
+      "mod_qol",
+    ]);
+  });
+
+  it("resolves transitive install order, skips installed deps, handles cycles and missing IDs", () => {
+    const modLauncher: ManifestPackage = {
+      id: "mod_launcher",
+      name: "Launcher Mod",
+      mirrors: [],
+    };
+    const modRafLoader: ManifestPackage = {
+      id: "mod_rafloader",
+      name: "RAF Loader",
+      mirrors: [],
+      depends: ["mod_launcher"],
+    };
+    const modUser: ManifestPackage = {
+      id: "mod_user",
+      name: "User Mod",
+      mirrors: [],
+      dependencies: ["mod_rafloader", "mod_missing"],
+    };
+    const modInstalled: ManifestPackage = {
+      id: "mod_installed",
+      name: "Already Installed",
+      mirrors: [],
+    };
+    const modCycleA: ManifestPackage = {
+      id: "mod_cycle_a",
+      name: "Cycle A",
+      mirrors: [],
+      depends: ["mod_cycle_b"],
+    };
+    const modCycleB: ManifestPackage = {
+      id: "mod_cycle_b",
+      name: "Cycle B",
+      mirrors: [],
+      depends: ["mod_cycle_a"],
+    };
+
+    const allMods = [modLauncher, modRafLoader, modUser, modInstalled, modCycleA, modCycleB];
+
+    const resolved = resolveModInstallOrder(modUser, allMods, {
+      mod_installed: "installed",
+    });
+    expect(resolved.dependencies.map((m) => m.id)).toEqual(["mod_launcher", "mod_rafloader"]);
+    expect(resolved.queue.map((m) => m.id)).toEqual(["mod_launcher", "mod_rafloader", "mod_user"]);
+    expect(resolved.missingDependencyIds).toEqual(["mod_missing"]);
+
+    const cycleResolved = resolveModInstallOrder(modCycleA, allMods, {});
+    expect(cycleResolved.queue.map((m) => m.id)).toEqual(["mod_cycle_b", "mod_cycle_a"]);
+  });
+
+  it("detects overlapping files case-insensitively and ignores protected paths", () => {
+    const manifest = {
+      version: "1.0.0",
+      updatedAt: 0,
+      mods: {
+        mod_a: {
+          hash: "ha",
+          installedAt: 0,
+          files: ["Data/UI/menu.dat", ".launcher/mods.json", "Data/Saved Games/save1.sav"],
+        },
+        mod_b: {
+          hash: "hb",
+          installedAt: 0,
+          files: ["RiseAndFall.exe"],
+        },
+      },
+    };
+
+    const conflicts = findConflictingInstalledMods(manifest, "mod_c", [
+      "data/ui/MENU.dat",
+      ".launcher/mods.json",
+      "Data/Saved Games/save1.sav",
+      "Data/other.dat",
+    ]);
+    expect(conflicts).toEqual([{ modId: "mod_a", files: ["data/ui/MENU.dat"] }]);
+  });
+
+  it("ignores mods whose min_launcher_version is higher than the current launcher", async () => {
+    const manifest: ManifestResponse = {
+      version: "3.0.0",
+      required_mods: ["mod_ok", "mod_future"],
+      packages: [
+        { id: "mod_no_ver", name: "No Version", mirrors: [] },
+        { id: "mod_ok", name: "Compatible", mirrors: [], min_launcher_version: "1.0.0" },
+        { id: "mod_future", name: "Future Only", mirrors: [], min_launcher_version: "99.0.0" },
+      ],
+    };
+
+    await mkdir(TEST_DIR, { recursive: true });
+    try {
+      const state = await evaluateModsState(TEST_DIR, manifest);
+      expect(state.mods.map((m) => m.id)).toEqual(["mod_no_ver", "mod_ok"]);
+
+      const pending = await getRequiredModsToSync(TEST_DIR, manifest);
+      expect(pending.map((m) => m.id)).toEqual(["mod_ok"]);
+    } finally {
+      await rm(TEST_DIR, { recursive: true, force: true });
+    }
   });
 });

@@ -94,7 +94,6 @@
     "deleteCountdown": "Видалити ({n}с)",
     "deleting": "Видалення...",
     "freshInstall": "Нове встановлення гри",
-    "openFolder": "Відкрити теку",
     "profileSettings": "Параметри",
     "retry": "Спробувати ще раз",
     "donate": "Донат",
@@ -219,7 +218,11 @@
     "installing": "Встановлення...",
     "uninstalling": "Видалення...",
     "error": "Помилка",
-    "noMods": "Модифікації не знайдено"
+    "noMods": "Модифікації не знайдено",
+    "dependenciesTitle": "Потрібні залежності",
+    "dependenciesDesc": "Для встановлення «{name}» спочатку будуть встановлені такі залежності:",
+    "conflictTitle": "Конфлікт модифікацій",
+    "conflictDesc": "Мод «{name}» замінює файли, які вже використовуються іншими модами. Ви дійсно хочете встановити його?"
   },
   "toasts": {
     "welcomeAccessDeniedDesc": "Не вдалося відкрити діалог вибору теки.",
@@ -249,6 +252,7 @@
     "modDisabledDesc": "Мод «{name}» успішно видалено.",
     "modInstalledDesc": "Мод «{name}» успішно встановлено.",
     "modInstallErrorDesc": "Помилка встановлення: {error}.",
-    "modUninstallErrorDesc": "Помилка видалення мода: {error}."
+    "modUninstallErrorDesc": "Помилка видалення мода: {error}.",
+    "modConflictRemovedDesc": "Мод «{name}» видалено. Через конфлікт файлів також видалено: {conflicts}. Оригінальні файли відновлено."
   }
 }

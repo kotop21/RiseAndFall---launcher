@@ -94,7 +94,6 @@
     "deleteCountdown": "Delete ({n}s)",
     "deleting": "Deleting...",
     "freshInstall": "Install New Game",
-    "openFolder": "Open Folder",
     "profileSettings": "Configure",
     "retry": "Try again",
     "donate": "Donate",
@@ -219,7 +218,11 @@
     "installing": "Installing...",
     "uninstalling": "Removing...",
     "error": "Error",
-    "noMods": "No modifications found"
+    "noMods": "No modifications found",
+    "dependenciesTitle": "Dependencies Required",
+    "dependenciesDesc": "Installing \"{name}\" requires installing the following dependencies first:",
+    "conflictTitle": "Modification Conflict",
+    "conflictDesc": "Mod \"{name}\" overwrites files already used by other mods. Do you really want to install it?"
   },
   "toasts": {
     "welcomeAccessDeniedDesc": "Failed to open directory picker.",
@@ -249,6 +252,7 @@
     "modDisabledDesc": "Mod \"{name}\" uninstalled successfully.",
     "modInstalledDesc": "Mod \"{name}\" installed successfully.",
     "modInstallErrorDesc": "Installation error: {error}.",
-    "modUninstallErrorDesc": "Removal error: {error}."
+    "modUninstallErrorDesc": "Removal error: {error}.",
+    "modConflictRemovedDesc": "Mod \"{name}\" removed. Due to file conflicts, also removed: {conflicts}. Original files restored."
   }
 }

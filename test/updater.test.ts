@@ -122,16 +122,45 @@ describe("Updater: Write Access & Elevation Helpers", () => {
 
 describe("Updater: GitHub Releases Integration", () => {
   it("fetches releases and extracts assets and downloadUrl", async () => {
-    const releases = await fetchReleases();
-    expect(releases).toBeDefined();
-    expect(releases.length).toBeGreaterThan(0);
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      Response.json([
+        {
+          tag_name: "v2.2.0",
+          name: "v2.2.0",
+          body: "- Release v2.2.0",
+          html_url: "https://github.com/example/repo/releases/tag/v2.2.0",
+          published_at: "2026-12-23T00:00:00Z",
+          assets: [
+            {
+              id: 1,
+              name: "RiseAndFall-Launcher_Portable_v2.2.0.zip",
+              size: 1024,
+              content_type: "application/zip",
+              browser_download_url:
+                "https://github.com/example/repo/releases/download/v2.2.0/RiseAndFall-Launcher_Portable_v2.2.0.zip",
+            },
+          ],
+        },
+      ])) as unknown as typeof fetch;
 
-    const first = releases[0];
-    expect(first).toBeDefined();
-    if (first) {
-      expect(first.version).toBeDefined();
-      expect(first.url).toBeDefined();
-      expect(typeof first.downloadUrl).toBe("string");
+    try {
+      const releases = await fetchReleases(true);
+      expect(releases).toBeDefined();
+      expect(releases.length).toBe(1);
+
+      const first = releases[0];
+      expect(first).toBeDefined();
+      if (first) {
+        expect(first.version).toBe("v2.2.0");
+        expect(first.url).toBe("https://github.com/example/repo/releases/tag/v2.2.0");
+        expect(first.assets?.length).toBe(1);
+        expect(first.downloadUrl).toBe(
+          "https://github.com/example/repo/releases/download/v2.2.0/RiseAndFall-Launcher_Portable_v2.2.0.zip",
+        );
+      }
+    } finally {
+      globalThis.fetch = originalFetch;
     }
   });
 });
