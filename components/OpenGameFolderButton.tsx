@@ -1,8 +1,10 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import type { StyleDesc } from "@gpuix/react";
 import { FolderOpen } from "@/icon";
 import { openFolderInExplorer } from "@/lib/explorer/open";
 import { useTranslation } from "@/lib/lang";
-import { useGameStatus } from "@/lib/utils/game-status";
+import { invalidateGameStatusCache, useGameStatus } from "@/lib/utils/game-status";
 import { Button, Row, Tooltip, theme, useToast } from "@/ui";
 
 interface OpenGameFolderButtonProps {
@@ -32,6 +34,15 @@ export function OpenGameFolderButton({
       return;
     }
 
+    if (!existsSync(join(cleanDir, "RiseAndFall.exe"))) {
+      invalidateGameStatusCache(cleanDir);
+      toast({
+        description: t("toasts.gameMissingDesc"),
+        type: "error",
+      });
+      return;
+    }
+
     if (!openFolderInExplorer(cleanDir)) {
       toast({
         description: t("errors.TARGET_DIR_INVALID.description"),
@@ -47,10 +58,12 @@ export function OpenGameFolderButton({
     return "";
   };
 
+  const disabledReason = getDisabledReason();
+
   return (
     <Tooltip
-      content={getDisabledReason()}
-      disabled={!isDisabled}
+      content={disabledReason}
+      disabled={!isDisabled || !disabledReason}
       side="top"
       style={style?.width !== undefined ? { width: style.width } : undefined}
     >

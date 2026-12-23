@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { normalizeWindowsFolderPath } from "@/lib/explorer/open";
 import { hasRiseAndFallExe } from "@/lib/utils/game-files";
 import { isLinux, isMac, isWindows } from "@/lib/utils/os";
 import { getLauncherVersion } from "@/lib/utils/version";
@@ -55,5 +56,16 @@ describe("Utils: Launcher Version & OS Info", () => {
       expect(linux).toBe(true);
       expect(win).toBe(false);
     }
+  });
+});
+
+describe("Utils: Windows Explorer Path Normalization", () => {
+  it("normalizes forward slashes, mixed slashes, drive roots, and UNC paths", () => {
+    expect(normalizeWindowsFolderPath("C:/Games/RaF/")).toBe("C:\\Games\\RaF");
+    expect(normalizeWindowsFolderPath("C:\\Games/RaF\\")).toBe("C:\\Games\\RaF");
+    expect(normalizeWindowsFolderPath("C:/")).toBe("C:\\");
+    expect(normalizeWindowsFolderPath("C:\\")).toBe("C:\\");
+    expect(normalizeWindowsFolderPath("//server/share/")).toBe("\\\\server\\share");
+    expect(normalizeWindowsFolderPath("   ")).toBe("");
   });
 });
