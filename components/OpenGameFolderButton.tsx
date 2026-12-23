@@ -4,6 +4,7 @@ import type { StyleDesc } from "@gpuix/react";
 import { FolderOpen } from "@/icon";
 import { openFolderInExplorer } from "@/lib/explorer/open";
 import { useTranslation } from "@/lib/lang";
+import { logger } from "@/lib/logger";
 import { invalidateGameStatusCache, useGameStatus } from "@/lib/utils/game-status";
 import { Button, Row, Tooltip, theme, useToast } from "@/ui";
 
@@ -27,6 +28,7 @@ export function OpenGameFolderButton({
 
   const handleOpen = () => {
     if (!cleanDir) {
+      logger.warn("explorer", "Open folder clicked with empty gameDir");
       toast({
         description: t("toasts.gamePathRequiredDesc"),
         type: "warn",
@@ -35,6 +37,7 @@ export function OpenGameFolderButton({
     }
 
     if (!existsSync(join(cleanDir, "RiseAndFall.exe"))) {
+      logger.warn("explorer", `Open folder blocked: RiseAndFall.exe missing in ${cleanDir}`);
       invalidateGameStatusCache(cleanDir);
       toast({
         description: t("toasts.gameMissingDesc"),

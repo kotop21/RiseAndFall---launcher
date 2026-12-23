@@ -25,6 +25,37 @@ export function normalizeWindowsFolderPath(dirPath: string): string {
   return normalized;
 }
 
+function tryPowerShellOpenFallback(sysRoot: string, winPath: string): void {
+  const psCandidate = join(sysRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  const psBin = existsSync(psCandidate) ? psCandidate : "powershell.exe";
+  const escaped = winPath.replace(/'/g, "''");
+
+  try {
+    const fallback = spawn(
+      psBin,
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-WindowStyle",
+        "Hidden",
+        "-Command",
+        `Start-Process -FilePath '${escaped}'`,
+      ],
+      {
+        stdio: "ignore",
+        detached: true,
+        windowsHide: true,
+      },
+    );
+    fallback.on("error", (err) => {
+      logger.error("explorer", `PowerShell fallback failed for ${winPath}:`, err);
+    });
+    fallback.unref();
+  } catch (err) {
+    logger.error("explorer", `Exception in PowerShell fallback for ${winPath}:`, err);
+  }
+}
+
 export function openFolderInExplorer(dirPath: string): boolean {
   const cleanPath = dirPath?.trim();
   if (!cleanPath || !existsSync(cleanPath)) {
@@ -35,43 +66,61 @@ export function openFolderInExplorer(dirPath: string): boolean {
   const platform = process.platform;
 
   if (platform === "win32") {
-    const winPath = normalizeWindowsFolderPath(resolve(cleanPath));
+    const winPath = normalizeWindowsFolderPath(resolve(cleanPath)).replace(/"/g, "");
     const sysRoot = process.env.SystemRoot || process.env.WINDIR || "C:\\Windows";
-    const explorerCandidate = join(sysRoot, "explorer.exe");
-    const explorerBin = existsSync(explorerCandidate) ? explorerCandidate : "explorer.exe";
+    const cmdCandidate = join(sysRoot, "System32", "cmd.exe");
+    const cmdBin = existsSync(cmdCandidate) ? cmdCandidate : "cmd.exe";
+
+    logger.info("explorer", `Opening folder (win32): ${winPath}`);
 
     try {
-      const proc = spawn(explorerBin, [winPath], {
-        stdio: "ignore",
+      let stderr = "";
+      let fallbackUsed = false;
+      const runFallback = () => {
+        if (fallbackUsed) return;
+        fallbackUsed = true;
+        tryPowerShellOpenFallback(sysRoot, winPath);
+      };
+
+      const proc = spawn(cmdBin, ["/c", "start", '""', `"${winPath}"`], {
+        stdio: ["ignore", "ignore", "pipe"],
         detached: true,
         windowsHide: true,
+        windowsVerbatimArguments: true,
       });
+
+      proc.stderr?.on("data", (chunk) => {
+        stderr += chunk.toString();
+      });
+
       proc.on("error", (err) => {
-        logger.error("explorer", `explorer.exe failed for ${winPath}, falling back to cmd:`, err);
-        try {
-          const fallback = spawn("cmd.exe", ["/c", "start", '""', winPath], {
-            stdio: "ignore",
-            detached: true,
-            windowsHide: true,
-          });
-          fallback.on("error", (fallbackErr) => {
-            logger.error("explorer", `cmd fallback failed for ${winPath}:`, fallbackErr);
-          });
-          fallback.unref();
-        } catch (fallbackErr) {
-          logger.error("explorer", `Exception in cmd fallback for ${winPath}:`, fallbackErr);
+        logger.error("explorer", `cmd.exe failed for ${winPath}, falling back to PowerShell:`, err);
+        runFallback();
+      });
+
+      proc.on("close", (code) => {
+        if (code !== 0) {
+          logger.error(
+            "explorer",
+            `cmd.exe exited with code ${code} for ${winPath}${stderr.trim() ? `: ${stderr.trim()}` : ""}`,
+          );
+          runFallback();
         }
       });
+
       proc.unref();
       return true;
     } catch (err) {
       logger.error("explorer", `Exception opening folder ${winPath}:`, err);
+      tryPowerShellOpenFallback(sysRoot, winPath);
       return false;
     }
   }
 
   const cmd = platform === "darwin" ? "open" : "xdg-open";
   const args = [cleanPath];
+
+  logger.info("explorer", `Opening folder (${platform}): ${cleanPath}`);
 
   try {
     const proc = spawn(cmd, args, { stdio: "ignore", detached: true });
