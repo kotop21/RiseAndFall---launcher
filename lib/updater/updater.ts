@@ -10,7 +10,7 @@ import { getDevArgs, isDevMode } from "@/lib/dev";
 import { extractZip } from "@/lib/explorer/extract";
 import type { ReleaseItem } from "@/lib/github/types";
 import { logger } from "@/lib/logger";
-import { setBackgroundActivity } from "@/lib/render/frame-loop";
+import { setBackgroundActivity } from "@/lib/render/background-activity";
 import type { UpdateOptions, UpdateResult } from "./types";
 
 export { isDevMode };

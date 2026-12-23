@@ -3,27 +3,20 @@ import { setLowSpecMode } from "@/components/ui/motion-compat";
 import { getDevArgs } from "@/lib/dev/cli";
 import { logger } from "@/lib/logger";
 
+import {
+  isBackgroundActivityActive,
+  setBackgroundActivity,
+  setBackgroundActivityWakeCallback,
+} from "./background-activity";
+
+export { isBackgroundActivityActive, setBackgroundActivity };
+
 interface FrameLoopOptions {
   onTerminated?: () => void;
   lowSpecMode?: boolean;
 }
 
 const FRAME_WAKE_FALLBACK_MS = 100;
-const activeBackgroundOperations = new Set<string>();
-let wakeAdaptiveRenderer: (() => void) | null = null;
-
-export function setBackgroundActivity(operationId: string, isActive: boolean): void {
-  if (isActive) {
-    activeBackgroundOperations.add(operationId);
-  } else {
-    activeBackgroundOperations.delete(operationId);
-  }
-  wakeAdaptiveRenderer?.();
-}
-
-export function isBackgroundActivityActive(): boolean {
-  return activeBackgroundOperations.size > 0;
-}
 
 export function setupAdaptiveRenderer(windowOptions: {
   title: string;
@@ -49,7 +42,7 @@ export function setupAdaptiveRenderer(windowOptions: {
     }
   };
 
-  wakeAdaptiveRenderer = wakeUp;
+  setBackgroundActivityWakeCallback(wakeUp);
 
   const handleEvent = (_event: EventPayload) => {
     wakeUp();
@@ -87,7 +80,7 @@ export function setupAdaptiveRenderer(windowOptions: {
       }
       if (timer !== null) clearTimeout(timer);
       timer = null;
-      wakeAdaptiveRenderer = null;
+      setBackgroundActivityWakeCallback(null);
     };
 
     const loop = () => {
@@ -116,7 +109,7 @@ export function setupAdaptiveRenderer(windowOptions: {
 
       const elapsed = performance.now() - started;
       const isIdle = performance.now() - lastActivityTime > 2000;
-      const hasBgActivity = activeBackgroundOperations.size > 0;
+      const hasBgActivity = isBackgroundActivityActive();
 
       if (usesFrameWake) {
         // На macOS @gpuix/native@0.11.0 пробуждает JS через display-link callback.

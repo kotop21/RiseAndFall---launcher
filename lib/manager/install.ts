@@ -21,7 +21,7 @@ import { ensureDirectory } from "@/lib/explorer/create";
 import { extractZip } from "@/lib/explorer/extract";
 import { getCurrentLanguage, getTranslation } from "@/lib/lang";
 import { logger } from "@/lib/logger";
-import { setBackgroundActivity } from "@/lib/render/frame-loop";
+import { setBackgroundActivity } from "@/lib/render/background-activity";
 import { recordInstalledFiles, scanFileStats } from "./install-manifest";
 import { ensureInstallDir } from "./install-path";
 import { recordInstalledMod } from "./mods-storage";
