@@ -50,7 +50,9 @@
     "enableDiscordRpc": "Enable Discord Rich Presence",
     "lowPerformanceMode": "Low Performance Mode",
     "deleteDialogTitle": "Delete Game?",
-    "deleteDialogDesc": "Are you sure you want to delete? This will completely remove game files, but your saves and custom files will remain."
+    "deleteDialogDesc": "Are you sure you want to delete? This will completely remove game files, but your saves and custom files will remain.",
+    "profileSettingsTitle": "Build Settings",
+    "profileSettingsDesc": "Configure path, launch arguments, and manage files for {profile}."
   },
   "install": {
     "titleInstall": "Install Game",
@@ -95,6 +97,8 @@
     "deleteCountdown": "Delete ({n}s)",
     "deleting": "Deleting...",
     "freshInstall": "Install New Game",
+    "openFolder": "Open Folder",
+    "profileSettings": "Configure",
     "retry": "Try again",
     "donate": "Donate",
     "donateTooltip": "Runs on personal hardware & time. Thanks for supporting!"

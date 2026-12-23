@@ -1,5 +1,6 @@
 import { ProfileSwitcher } from "@/components/ProfileSwitcher";
 import { Calendar, Layers, Tag } from "@/icon";
+import { switchActiveProfile } from "@/lib/config";
 import type { LauncherConfig } from "@/lib/config/types";
 import { useTranslation } from "@/lib/lang";
 import { logger } from "@/lib/logger";
@@ -32,14 +33,7 @@ export function GameStatusHeader({ config, onChangeConfig }: GameStatusHeaderPro
     if (slotId === config.activeProfileId) return;
     const prevSlotId = config.activeProfileId || "slot-1";
     logger.info("profile", `switch (${prevSlotId} -> ${slotId})`);
-    const target = config.gameProfiles?.find((p) => p.id === slotId);
-    const nextConfig: LauncherConfig = {
-      ...config,
-      activeProfileId: slotId,
-      gameDir: target?.path || "",
-      gameArg: target?.gameArg || config.gameArg,
-    };
-    await onChangeConfig(nextConfig);
+    await onChangeConfig(switchActiveProfile(config, slotId));
   };
 
   const formatLastLaunch = (rawDate: string | null) => {
