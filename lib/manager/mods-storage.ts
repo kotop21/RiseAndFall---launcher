@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { readdir, rmdir, unlink } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import { logger } from "@/lib/logger";
-import { restoreBackupFile } from "./backups";
+import { hasBackupFile, restoreBackupFile } from "./backups";
 import { readLauncherJson, writeLauncherJson } from "./launcher-storage";
 
 export const MODS_MANIFEST_FILE_NAME = "mods.json";
@@ -99,13 +99,86 @@ export async function recordInstalledMod(
   }
 }
 
+export interface ModFileConflict {
+  modId: string;
+  files: string[];
+}
+
+function normalizeModFilePath(filePath: string): string {
+  return filePath.trim().replace(/\\/g, "/").replace(/^\/+/, "");
+}
+
+function isProtectedModPath(normRelPath: string): boolean {
+  const lower = normRelPath.toLowerCase();
+  return (
+    !lower ||
+    lower === ".launcher" ||
+    lower.startsWith(".launcher/") ||
+    lower === "data/saved games" ||
+    lower.startsWith("data/saved games/")
+  );
+}
+
+/**
+ * Finds installed mods (excluding `targetModId`) that own any file overlapping with `candidateFiles`.
+ * Comparisons are case-insensitive to stay consistent on Windows filesystems.
+ */
+export function findConflictingInstalledMods(
+  manifest: ModsManifest,
+  targetModId: string,
+  candidateFiles: string[],
+): ModFileConflict[] {
+  const candidateMap = new Map<string, string>();
+  for (const raw of candidateFiles) {
+    const norm = normalizeModFilePath(raw);
+    if (isProtectedModPath(norm)) continue;
+    const key = norm.toLowerCase();
+    if (!candidateMap.has(key)) {
+      candidateMap.set(key, norm);
+    }
+  }
+
+  if (candidateMap.size === 0) return [];
+
+  const conflicts: ModFileConflict[] = [];
+  for (const [otherId, otherRecord] of Object.entries(manifest.mods || {})) {
+    if (otherId === targetModId || !otherRecord) continue;
+
+    const overlapping: string[] = [];
+    const seen = new Set<string>();
+    for (const raw of otherRecord.files || []) {
+      const norm = normalizeModFilePath(raw);
+      if (isProtectedModPath(norm)) continue;
+      const key = norm.toLowerCase();
+      if (candidateMap.has(key) && !seen.has(key)) {
+        seen.add(key);
+        overlapping.push(candidateMap.get(key) || norm);
+      }
+    }
+
+    if (overlapping.length > 0) {
+      conflicts.push({
+        modId: otherId,
+        files: overlapping.sort(),
+      });
+    }
+  }
+
+  return conflicts.sort((a, b) => a.modId.localeCompare(b.modId));
+}
+
 export async function removeInstalledMod(
   gameDir: string,
   modId: string,
-): Promise<{ success: boolean; removedCount: number; restoredCount: number }> {
+): Promise<{
+  success: boolean;
+  removedCount: number;
+  restoredCount: number;
+  removedConflictModIds: string[];
+}> {
   const cleanRoot = resolve(gameDir.trim());
   if (!cleanRoot || !existsSync(cleanRoot)) {
-    return { success: false, removedCount: 0, restoredCount: 0 };
+    return { success: false, removedCount: 0, restoredCount: 0, removedConflictModIds: [] };
   }
 
   try {
@@ -113,45 +186,76 @@ export async function removeInstalledMod(
     const record = manifest.mods[modId];
     if (!record) {
       logger.warn("mods-storage", `No mod record found for ${modId} in: ${cleanRoot}`);
-      return { success: true, removedCount: 0, restoredCount: 0 };
+      return { success: true, removedCount: 0, restoredCount: 0, removedConflictModIds: [] };
     }
 
-    const backupSet = new Set((record.backups || []).map((f) => f.replace(/\\/g, "/")));
-    const otherModsFiles = new Set<string>();
+    const conflicts = findConflictingInstalledMods(manifest, modId, record.files || []);
+    const removedConflictModIds = conflicts.map((c) => c.modId);
+    const modsToRemove = new Set<string>([modId, ...removedConflictModIds]);
+
+    if (removedConflictModIds.length > 0) {
+      logger.warn(
+        "mods-storage",
+        `Mod ${modId} shares files with [${removedConflictModIds.join(", ")}]; removing all conflicting mods`,
+      );
+    }
+
+    const remainingModsFiles = new Set<string>();
     for (const [otherId, otherRecord] of Object.entries(manifest.mods)) {
-      if (otherId === modId || !otherRecord) continue;
+      if (modsToRemove.has(otherId) || !otherRecord) continue;
       for (const f of otherRecord.files || []) {
-        otherModsFiles.add(f.replace(/\\/g, "/"));
+        remainingModsFiles.add(normalizeModFilePath(f).toLowerCase());
       }
       for (const b of otherRecord.backups || []) {
-        otherModsFiles.add(b.replace(/\\/g, "/"));
+        remainingModsFiles.add(normalizeModFilePath(b).toLowerCase());
       }
     }
 
-    logger.info("mods-storage", `Removing ${record.files.length} files for mod ${modId}...`);
+    const backupSet = new Set<string>();
+    const filesToProcess = new Map<string, string>();
+    for (const idToRemove of modsToRemove) {
+      const rec = manifest.mods[idToRemove];
+      if (!rec) continue;
+      for (const f of rec.files || []) {
+        const norm = normalizeModFilePath(f);
+        if (!norm) continue;
+        const key = norm.toLowerCase();
+        if (!filesToProcess.has(key)) {
+          filesToProcess.set(key, norm);
+        }
+      }
+      for (const b of rec.backups || []) {
+        const norm = normalizeModFilePath(b);
+        if (norm) backupSet.add(norm.toLowerCase());
+      }
+    }
+
+    logger.info(
+      "mods-storage",
+      `Removing ${filesToProcess.size} files for mod(s): ${Array.from(modsToRemove).join(", ")}...`,
+    );
 
     let removedCount = 0;
     let restoredCount = 0;
     const touchedDirs = new Set<string>();
 
-    for (const relPath of record.files) {
-      const norm = relPath.replace(/\\/g, "/");
-      if (norm.startsWith(".launcher") || norm.startsWith("Data/Saved Games")) {
+    for (const [key, norm] of filesToProcess.entries()) {
+      if (isProtectedModPath(norm)) {
         continue;
       }
 
-      if (otherModsFiles.has(norm)) {
+      if (remainingModsFiles.has(key)) {
         logger.info("mods-storage", `Skipping shared file ${norm} (still used by another mod)`);
         continue;
       }
 
       const fullPath = resolve(join(cleanRoot, norm));
       if (!fullPath.startsWith(cleanRoot + sep) && fullPath !== cleanRoot) {
-        logger.warn("mods-storage", `Skipping suspicious path: ${relPath}`);
+        logger.warn("mods-storage", `Skipping suspicious path: ${norm}`);
         continue;
       }
 
-      if (backupSet.has(norm)) {
+      if (backupSet.has(key) || hasBackupFile(cleanRoot, norm)) {
         const restored = await restoreBackupFile(cleanRoot, norm, { removeBackup: true });
         if (restored) {
           restoredCount++;
@@ -193,16 +297,18 @@ export async function removeInstalledMod(
       } catch {}
     }
 
-    delete manifest.mods[modId];
+    for (const idToRemove of modsToRemove) {
+      delete manifest.mods[idToRemove];
+    }
     await saveModsManifest(cleanRoot, manifest);
 
     logger.info(
       "mods-storage",
-      `Successfully uninstalled mod ${modId} (${removedCount} removed, ${restoredCount} restored)`,
+      `Successfully uninstalled mod(s) [${Array.from(modsToRemove).join(", ")}] (${removedCount} removed, ${restoredCount} restored)`,
     );
-    return { success: true, removedCount, restoredCount };
+    return { success: true, removedCount, restoredCount, removedConflictModIds };
   } catch (err) {
     logger.error("mods-storage", `Failed uninstalling mod ${modId}:`, err);
-    return { success: false, removedCount: 0, restoredCount: 0 };
+    return { success: false, removedCount: 0, restoredCount: 0, removedConflictModIds: [] };
   }
 }

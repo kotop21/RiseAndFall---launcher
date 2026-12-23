@@ -28,7 +28,7 @@ export const API_ROUTES = {
     return `${getBaseUrl()}/online/count`;
   },
   get manifest() {
-    return `${getBaseUrl()}/manifest?v=2`;
+    return `${getBaseUrl()}/manifest?v=3`;
   },
   get launcherInfo() {
     return `${getBaseUrl()}/launcher/info`;
@@ -65,6 +65,11 @@ export interface ManifestPackage {
   size?: number | string;
   author?: string;
   category?: "graphics" | "qol" | "audio" | "gameplay" | string;
+  dependencies?: string[];
+  depends?: string[];
+  depends_on?: string[];
+  deps?: string[];
+  requires?: string[];
 }
 
 export interface ManifestResponse {
@@ -94,7 +99,7 @@ export function getInstallPackageQueue(manifest: ManifestResponse, lang: string)
   }
   throw createLauncherError(
     "MANIFEST_FAILED",
-    `Manifest v2 does not specify package queue for language: ${customKey}`,
+    `Manifest v3 does not specify package queue for language: ${customKey}`,
   );
 }
 

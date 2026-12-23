@@ -13,7 +13,7 @@ import type { LauncherAppError } from "@/lib/errors";
 
 describe("API: Routes Builder", () => {
   it("builds correct manifest route", () => {
-    expect(API_ROUTES.manifest).toContain("/manifest");
+    expect(API_ROUTES.manifest).toContain("/manifest?v=3");
   });
 
   it("builds correct online & health routes", () => {

@@ -6,15 +6,19 @@ import { createLauncherError, type LauncherAppError, normalizeError } from "@/li
 import { extractZip } from "@/lib/explorer/extract";
 import { logger } from "@/lib/logger";
 import { calculateFileSha256 } from "@/lib/utils/hash";
-import { backupGameFiles } from "./backups";
+import { backupGameFiles, hasBackupFile } from "./backups";
 import { recordInstalledFiles, scanFileStats } from "./install-manifest";
 import {
+  findConflictingInstalledMods,
   loadModsManifest,
+  type ModFileConflict,
   type ModsManifest,
   recordInstalledMod,
   removeInstalledMod,
   saveModsManifest,
 } from "./mods-storage";
+
+export type { ModFileConflict };
 
 export type ModInstallStatus = "not_installed" | "update_available" | "installed";
 export type ModInstallPhase = "connecting" | "downloading" | "extracting";
@@ -262,8 +266,121 @@ export async function evaluateModsState(
   return { mods, requiredModIds, statuses };
 }
 
+const DEPENDENCY_FIELD_ALIASES = new Set([
+  "dependencies",
+  "depends",
+  "depends_on",
+  "dependson",
+  "deps",
+  "requires",
+  "require",
+]);
+
+/**
+ * Extracts normalized, deduplicated dependency IDs from a manifest package,
+ * supporting aliases (`dependencies`, `depends`, `depends_on`, `dependsOn`, `deps`, `requires`, `require`).
+ */
+export function extractModDependencies(mod: ManifestPackage): string[] {
+  const rec = mod as unknown as Record<string, unknown>;
+  const result: string[] = [];
+  const seen = new Set<string>();
+  const selfIdLower = mod.id.trim().toLowerCase();
+  const selfNameLower = (mod.name || "").trim().toLowerCase();
+
+  for (const [key, value] of Object.entries(rec)) {
+    if (!DEPENDENCY_FIELD_ALIASES.has(key.trim().toLowerCase())) continue;
+
+    const items = Array.isArray(value) ? value : typeof value === "string" ? [value] : [];
+    for (const rawItem of items) {
+      if (typeof rawItem !== "string") continue;
+      const depId = rawItem.trim();
+      const depLower = depId.toLowerCase();
+      if (
+        !depId ||
+        depLower === selfIdLower ||
+        (selfNameLower && depLower === selfNameLower) ||
+        seen.has(depLower)
+      ) {
+        continue;
+      }
+      seen.add(depLower);
+      result.push(depId);
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Resolves mod dependencies in DFS post-order (dependencies before dependents),
+ * filtering out dependencies that are already installed and guarding against cycles.
+ */
+export function resolveModInstallOrder(
+  targetMod: ManifestPackage,
+  allMods: ManifestPackage[],
+  statuses: Record<string, ModInstallStatus>,
+): {
+  dependencies: ManifestPackage[];
+  queue: ManifestPackage[];
+  missingDependencyIds: string[];
+} {
+  const modsById = new Map(allMods.map((m) => [m.id.trim().toLowerCase(), m]));
+  const dependencies: ManifestPackage[] = [];
+  const missingDependencyIds: string[] = [];
+  const missingSeen = new Set<string>();
+  const targetIdLower = targetMod.id.trim().toLowerCase();
+  const targetNameLower = (targetMod.name || "").trim().toLowerCase();
+  const visiting = new Set<string>([targetIdLower]);
+  const visited = new Set<string>();
+
+  const visit = (depId: string) => {
+    const depKey = depId.trim().toLowerCase();
+    if (
+      !depKey ||
+      depKey === targetIdLower ||
+      (targetNameLower && depKey === targetNameLower) ||
+      visited.has(depKey) ||
+      visiting.has(depKey)
+    ) {
+      return;
+    }
+
+    const depMod = modsById.get(depKey);
+    if (!depMod) {
+      if (!missingSeen.has(depKey)) {
+        missingSeen.add(depKey);
+        missingDependencyIds.push(depId);
+      }
+      return;
+    }
+
+    visiting.add(depKey);
+    for (const nestedDepId of extractModDependencies(depMod)) {
+      visit(nestedDepId);
+    }
+    visiting.delete(depKey);
+    visited.add(depKey);
+
+    const status = statuses[depMod.id] || "not_installed";
+    if (status !== "installed") {
+      dependencies.push(depMod);
+    }
+  };
+
+  for (const depId of extractModDependencies(targetMod)) {
+    visit(depId);
+  }
+
+  return {
+    dependencies,
+    queue: [...dependencies, targetMod],
+    missingDependencyIds,
+  };
+}
+
 /**
  * Returns required mods that are missing or need an update according to manifest hashes and disk state.
+ * Also prepends any uninstalled dependencies in order.
  */
 export async function getRequiredModsToSync(
   gameDir: string,
@@ -277,13 +394,20 @@ export async function getRequiredModsToSync(
 
   const modsById = new Map(mods.map((mod) => [mod.id, mod]));
   const pending: ManifestPackage[] = [];
+  const queuedIds = new Set<string>();
 
   for (const reqId of requiredModIds) {
     const pkg = modsById.get(reqId);
     if (!pkg) continue;
     const status = statuses[pkg.id] || "not_installed";
     if (status === "not_installed" || status === "update_available") {
-      pending.push(pkg);
+      const { queue } = resolveModInstallOrder(pkg, mods, statuses);
+      for (const item of queue) {
+        if (!queuedIds.has(item.id)) {
+          queuedIds.add(item.id);
+          pending.push(item);
+        }
+      }
     }
   }
 
@@ -296,8 +420,14 @@ export async function installMod(
   options?: {
     signal?: AbortSignal;
     onProgress?: (progress: ModInstallProgress) => void;
+    onConflict?: (conflicts: ModFileConflict[]) => Promise<boolean> | boolean;
   },
-): Promise<{ success: boolean; error?: LauncherAppError }> {
+): Promise<{
+  success: boolean;
+  cancelled?: boolean;
+  conflicts?: ModFileConflict[];
+  error?: LauncherAppError;
+}> {
   const cleanDir = gameDir.trim();
   if (!cleanDir || !existsSync(cleanDir)) {
     return {
@@ -386,8 +516,42 @@ export async function installMod(
     const stagedFiles = await scanFileStats(tempExtractDir);
     const modFiles = Array.from(stagedFiles.keys()).sort();
 
+    // Detect conflicts with already installed mods
+    const localManifest = await loadModsManifest(cleanDir);
+    const conflicts = findConflictingInstalledMods(localManifest, mod.id, modFiles);
+    if (conflicts.length > 0 && options?.onConflict) {
+      const proceed = await options.onConflict(conflicts);
+      if (!proceed) {
+        logger.info(
+          "mod-service",
+          `Install cancelled for ${mod.id} due to conflicts with [${conflicts.map((c) => c.modId).join(", ")}]`,
+        );
+        return { success: false, cancelled: true, conflicts };
+      }
+    }
+
+    // Do not back up files that were newly created by another mod (with no original game backup)
+    const otherModCreatedWithoutBackup = new Set<string>();
+    for (const [otherId, otherRecord] of Object.entries(localManifest.mods || {})) {
+      if (otherId === mod.id || !otherRecord) continue;
+      const otherBackups = new Set(
+        (otherRecord.backups || []).map((f) => f.trim().replace(/\\/g, "/").toLowerCase()),
+      );
+      for (const rel of otherRecord.files || []) {
+        const norm = rel.trim().replace(/\\/g, "/");
+        const key = norm.toLowerCase();
+        if (!otherBackups.has(key) && !hasBackupFile(cleanDir, norm)) {
+          otherModCreatedWithoutBackup.add(key);
+        }
+      }
+    }
+
     // Backup any existing game files that this mod is about to overwrite
-    const filesToBackup = modFiles.filter((relPath) => existsSync(join(cleanDir, relPath)));
+    const filesToBackup = modFiles.filter(
+      (relPath) =>
+        existsSync(join(cleanDir, relPath)) &&
+        !otherModCreatedWithoutBackup.has(relPath.replace(/\\/g, "/").toLowerCase()),
+    );
     const backedUpFiles = await backupGameFiles(cleanDir, filesToBackup);
 
     // Apply staged mod files into the game directory
@@ -524,7 +688,12 @@ export async function installRequiredModsQueue(
 export async function uninstallMod(
   gameDir: string,
   modId: string,
-): Promise<{ success: boolean; error?: LauncherAppError }> {
+): Promise<{
+  success: boolean;
+  removedConflictModIds?: string[];
+  restoredCount?: number;
+  error?: LauncherAppError;
+}> {
   const cleanDir = gameDir.trim();
   if (!cleanDir || !existsSync(cleanDir)) {
     return {
@@ -541,7 +710,11 @@ export async function uninstallMod(
         error: createLauncherError("FS_ACCESS_DENIED", `Failed to remove files for mod ${modId}`),
       };
     }
-    return { success: true };
+    return {
+      success: true,
+      removedConflictModIds: res.removedConflictModIds,
+      restoredCount: res.restoredCount,
+    };
   } catch (err) {
     const normalized = normalizeError(err, "FS_ACCESS_DENIED");
     logger.error("mod-service", `Error uninstalling mod ${modId}:`, normalized);
