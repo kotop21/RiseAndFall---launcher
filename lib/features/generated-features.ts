@@ -15,10 +15,6 @@ export const ALL_CURRENT_FEATURE_IDS: string[] = [
   "settings.language",
   "settings.profiles",
   "settings.profiles.browse",
-  "settings.profiles.delete",
-  "settings.profiles.reinstall",
-  "settings.profiles.revert",
-  "settings.profiles.save",
   "welcome.browse",
   "welcome.install",
 ];
