@@ -13,8 +13,6 @@
   },
   "main": {
     "title": "Rise And Fall: Civilization at War",
-    "dgVoodooReady": "dgVoodoo Ready",
-    "dgVoodooMissing": "dgVoodoo Missing",
     "latestUpdate": "Latest",
     "lastLaunch": "Last played: {date}",
     "neverPlayed": "Never played",
@@ -50,7 +48,9 @@
     "enableDiscordRpc": "Enable Discord Rich Presence",
     "lowPerformanceMode": "Low Performance Mode",
     "deleteDialogTitle": "Delete Game?",
-    "deleteDialogDesc": "Are you sure you want to delete? This will completely remove game files, but your saves and custom files will remain."
+    "deleteDialogDesc": "Are you sure you want to delete? This will completely remove game files, but your saves and custom files will remain.",
+    "profileSettingsTitle": "Build Settings",
+    "profileSettingsDesc": "Configure path, launch arguments, and manage files for {profile}."
   },
   "install": {
     "titleInstall": "Install Game",
@@ -82,7 +82,6 @@
     "browse": "Browse",
     "download": "Download Game",
     "reinstall": "Reinstall Game",
-    "openDgVoodoo": "Open dgVoodoo Config",
     "exportSettings": "Export Game Settings",
     "importSettings": "Import Game Settings",
     "save": "Save",
@@ -95,6 +94,8 @@
     "deleteCountdown": "Delete ({n}s)",
     "deleting": "Deleting...",
     "freshInstall": "Install New Game",
+    "openFolder": "Open Folder",
+    "profileSettings": "Configure",
     "retry": "Try again",
     "donate": "Donate",
     "donateTooltip": "Runs on personal hardware & time. Thanks for supporting!"
@@ -103,10 +104,6 @@
     "GAME_EXE_NOT_FOUND": {
       "title": "Game Missing",
       "description": "RiseAndFall.exe not found in selected directory."
-    },
-    "DGV_EXE_NOT_FOUND": {
-      "title": "dgVoodoo Missing",
-      "description": "dgVoodooCpl.exe not found in game folder."
     },
     "TARGET_DIR_REQUIRED": {
       "title": "Path Required",
@@ -227,8 +224,7 @@
   "toasts": {
     "welcomeAccessDeniedDesc": "Failed to open directory picker.",
     "gameMissingDesc": "RiseAndFall.exe not found in game folder.",
-    "dgvPathRequiredDesc": "Choose game folder first.",
-    "dgvOsUnsupportedDesc": "Control panel requires Windows.",
+    "gamePathRequiredDesc": "Choose game folder first.",
     "settingsSavedDesc": "Configuration updated successfully.",
     "profileClearedDesc": "Path removed from current slot.",
     "gameDeletedDesc": "Game files deleted, profile cleared.",

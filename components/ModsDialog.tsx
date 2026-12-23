@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Download, RefreshCw, Trash2 } from "@/icon";
+import { Download, RefreshCw, Trash2 } from "@/icon";
 import { fetchManifest, type ManifestPackage } from "@/lib/api";
 import { useTranslation } from "@/lib/lang";
 import { logger } from "@/lib/logger";
@@ -229,40 +229,41 @@ export function ModsDialog({ open, onOpenChange, gameDir = "" }: ModsDialogProps
                   gap: 12,
                 }}
               >
-                <Column gap={4} style={{ flexGrow: 1, minWidth: 0 }}>
-                  <Row gap={8} align="center" style={{ flexWrap: "wrap" }}>
-                    <P
-                      style={{
-                        fontWeight: "bold",
-                        fontSize: 14,
-                        color: theme.colors.fg,
-                      }}
-                    >
-                      {mod.name}
-                    </P>
+                <Column gap={5} style={{ flexGrow: 1, minWidth: 0 }}>
+                  <P
+                    style={{
+                      fontWeight: "bold",
+                      fontSize: 14,
+                      color: theme.colors.fg,
+                    }}
+                  >
+                    {mod.name}
+                  </P>
 
-                    {/* Бейдж статуса слева от веса в стиле dgvoodoo */}
-                    <Badge
-                      variant={
-                        status === "installed"
-                          ? "success"
+                  <Row gap={6} align="center" style={{ flexWrap: "wrap" }}>
+                    {!(isRequired && status === "installed") && (
+                      <Badge
+                        variant={
+                          status === "installed"
+                            ? "success"
+                            : status === "update_available"
+                              ? "outline"
+                              : "destructive"
+                        }
+                      >
+                        {status === "installed"
+                          ? t("mods.installed")
                           : status === "update_available"
-                            ? "outline"
-                            : "destructive"
-                      }
-                    >
-                      {status === "installed"
-                        ? t("mods.installed")
-                        : status === "update_available"
-                          ? t("mods.updateAvailable")
-                          : t("mods.notInstalled")}
-                    </Badge>
+                            ? t("mods.updateAvailable")
+                            : t("mods.notInstalled")}
+                      </Badge>
+                    )}
 
                     {isRequired && <Badge variant="default">{t("mods.required")}</Badge>}
 
-                    {/* Обычный бейдж с весом: KB если <1MB, MB если >=1MB, GB если >=1GB */}
                     <Badge variant="secondary">{sizeStr}</Badge>
                   </Row>
+
                   <P
                     style={{
                       fontSize: 12,
@@ -274,19 +275,7 @@ export function ModsDialog({ open, onOpenChange, gameDir = "" }: ModsDialogProps
                   </P>
                 </Column>
 
-                {status === "installed" && isRequired ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={true}
-                    style={{ flexShrink: 0, opacity: 0.8 }}
-                  >
-                    <Row gap={6} align="center">
-                      <Check size={13} color={theme.colors.successFg} />
-                      {t("mods.installed")}
-                    </Row>
-                  </Button>
-                ) : (
+                {status === "installed" && isRequired ? null : (
                   <Button
                     variant={status === "installed" ? "destructive" : "default"}
                     size="sm"

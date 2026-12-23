@@ -1,6 +1,6 @@
 import { DonateButton } from "@/components/DonateButton";
 import { GameStatusHeader } from "@/components/main";
-import { OpenDgVoodooButton } from "@/components/OpenDgVoodooButton";
+import { OpenGameFolderButton } from "@/components/OpenGameFolderButton";
 import { UpdateList } from "@/components/UpdateList";
 import type { LauncherConfig } from "@/lib/config/types";
 import { Column, Row, ScrollArea, Separator } from "@/ui";
@@ -8,9 +8,10 @@ import { Column, Row, ScrollArea, Separator } from "@/ui";
 interface MainViewProps {
   config: LauncherConfig;
   onChangeConfig: (nextConfig: LauncherConfig) => Promise<void> | void;
+  onOpenInstall?: (targetDir?: string) => void;
 }
 
-export function MainView({ config, onChangeConfig }: MainViewProps) {
+export function MainView({ config, onChangeConfig, onOpenInstall }: MainViewProps) {
   return (
     <ScrollArea
       direction="vertical"
@@ -27,10 +28,14 @@ export function MainView({ config, onChangeConfig }: MainViewProps) {
           padding: 24,
         }}
       >
-        <GameStatusHeader config={config} onChangeConfig={onChangeConfig} />
+        <GameStatusHeader
+          config={config}
+          onChangeConfig={onChangeConfig}
+          onOpenInstall={onOpenInstall}
+        />
 
         <Row justify="start" gap={10} align="center" style={{ width: "100%" }}>
-          <OpenDgVoodooButton gameDir={config.gameDir} />
+          <OpenGameFolderButton gameDir={config.gameDir} />
           <DonateButton />
         </Row>
 

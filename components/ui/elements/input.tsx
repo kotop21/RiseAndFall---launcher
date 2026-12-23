@@ -45,6 +45,9 @@ export function Input({
         backgroundColor: theme.colors.input,
         borderWidth: 1,
         borderColor: isFocused ? theme.colors.primary : theme.colors.border,
+        outlineWidth: isFocused ? 1 : 0,
+        outlineColor: isFocused ? theme.colors.ring : "transparent",
+        outlineOffset: 0,
         opacity: disabled ? 0.5 : 1,
         ...style,
       }}

@@ -1,9 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ManifestPackage } from "@/lib/api";
 import { createLauncherError } from "@/lib/errors";
+import {
+  backupGameFile,
+  backupGameFiles,
+  getBackupFilePath,
+  getBackupsDir,
+  hasBackupFile,
+  restoreBackupFile,
+} from "@/lib/manager/backups";
 import {
   ensureLauncherDir,
   getLauncherDir,
@@ -609,5 +617,140 @@ describe("Mods System: Required Mods Sync & Progress Formatting", () => {
     expect(retryEvents[0]?.currentIndex).toBe(1);
     expect(retryEvents[0]?.totalCount).toBe(1);
     expect(await getRequiredModsToSync(TEST_DIR, manifest)).toEqual([]);
+  });
+});
+
+describe("Mods System: Original File Backups & Restore", () => {
+  beforeEach(async () => {
+    if (existsSync(TEST_DIR)) {
+      await rm(TEST_DIR, { recursive: true, force: true });
+    }
+    await mkdir(TEST_DIR, { recursive: true });
+  });
+
+  afterEach(async () => {
+    if (existsSync(TEST_DIR)) {
+      await rm(TEST_DIR, { recursive: true, force: true });
+    }
+  });
+
+  it("backs up files preserving exact relative directory structure under .launcher/backups", async () => {
+    const exePath = join(TEST_DIR, "RiseAndFall.exe");
+    const datPath = join(TEST_DIR, "Data", "db", "dbbuttons.dat");
+    await mkdir(join(TEST_DIR, "Data", "db"), { recursive: true });
+    await writeFile(exePath, "orig-exe", "utf-8");
+    await writeFile(datPath, "orig-dat", "utf-8");
+
+    const backedUp = await backupGameFiles(TEST_DIR, [
+      "RiseAndFall.exe",
+      "Data\\db\\dbbuttons.dat",
+      "Data/non-existent.dat",
+    ]);
+
+    expect(backedUp).toEqual(["Data/db/dbbuttons.dat", "RiseAndFall.exe"]);
+    expect(hasBackupFile(TEST_DIR, "RiseAndFall.exe")).toBe(true);
+    expect(hasBackupFile(TEST_DIR, "Data/db/dbbuttons.dat")).toBe(true);
+    expect(getBackupFilePath(TEST_DIR, "Data/db/dbbuttons.dat")).toBe(
+      join(getBackupsDir(TEST_DIR), "Data", "db", "dbbuttons.dat"),
+    );
+    expect(await readFile(join(getBackupsDir(TEST_DIR), "RiseAndFall.exe"), "utf-8")).toBe(
+      "orig-exe",
+    );
+    expect(
+      await readFile(join(getBackupsDir(TEST_DIR), "Data", "db", "dbbuttons.dat"), "utf-8"),
+    ).toBe("orig-dat");
+  });
+
+  it("preserves the first backup and does not overwrite it on subsequent backup calls", async () => {
+    const exePath = join(TEST_DIR, "RiseAndFall.exe");
+    await writeFile(exePath, "original-v1", "utf-8");
+    expect(await backupGameFile(TEST_DIR, "RiseAndFall.exe")).toBe(true);
+
+    await writeFile(exePath, "modded-v2", "utf-8");
+    expect(await backupGameFile(TEST_DIR, "RiseAndFall.exe")).toBe(true);
+
+    expect(await readFile(join(getBackupsDir(TEST_DIR), "RiseAndFall.exe"), "utf-8")).toBe(
+      "original-v1",
+    );
+  });
+
+  it("rejects path traversal and protected launcher/save paths", async () => {
+    await mkdir(join(TEST_DIR, "Data", "Saved Games"), { recursive: true });
+    await writeFile(join(TEST_DIR, "Data", "Saved Games", "save1.sav"), "save", "utf-8");
+
+    expect(await backupGameFile(TEST_DIR, "../outside.txt")).toBe(false);
+    expect(await backupGameFile(TEST_DIR, ".launcher/mods.json")).toBe(false);
+    expect(await backupGameFile(TEST_DIR, "Data/Saved Games/save1.sav")).toBe(false);
+    expect(await restoreBackupFile(TEST_DIR, "../outside.txt")).toBe(false);
+  });
+
+  it("restores backed-up files and deletes new mod files when uninstalling a mod", async () => {
+    const exePath = join(TEST_DIR, "RiseAndFall.exe");
+    const datPath = join(TEST_DIR, "Data", "db", "dbbuttons.dat");
+    const newModFile = join(TEST_DIR, "Data", "extra", "mod_only.bin");
+
+    await mkdir(join(TEST_DIR, "Data", "db"), { recursive: true });
+    await writeFile(exePath, "orig-exe", "utf-8");
+    await writeFile(datPath, "orig-dat", "utf-8");
+
+    const backedUp = await backupGameFiles(TEST_DIR, ["RiseAndFall.exe", "Data/db/dbbuttons.dat"]);
+
+    // Simulate mod overwriting original files and adding a new one
+    await writeFile(exePath, "mod-exe", "utf-8");
+    await writeFile(datPath, "mod-dat", "utf-8");
+    await mkdir(join(TEST_DIR, "Data", "extra"), { recursive: true });
+    await writeFile(newModFile, "mod-only", "utf-8");
+
+    await recordInstalledMod(
+      TEST_DIR,
+      "mod_overhaul",
+      "hash-1",
+      ["RiseAndFall.exe", "Data/db/dbbuttons.dat", "Data/extra/mod_only.bin"],
+      "RiseAndFall.exe",
+      backedUp,
+    );
+
+    const res = await removeInstalledMod(TEST_DIR, "mod_overhaul");
+    expect(res.success).toBe(true);
+    expect(res.restoredCount).toBe(2);
+    expect(res.removedCount).toBe(1);
+
+    // Original files restored
+    expect(await readFile(exePath, "utf-8")).toBe("orig-exe");
+    expect(await readFile(datPath, "utf-8")).toBe("orig-dat");
+    // New mod file removed and empty folder pruned
+    expect(existsSync(newModFile)).toBe(false);
+    expect(existsSync(join(TEST_DIR, "Data", "extra"))).toBe(false);
+    // Backup folder pruned once empty
+    expect(existsSync(getBackupsDir(TEST_DIR))).toBe(false);
+  });
+
+  it("keeps file intact if another mod still uses it or if its backup is missing", async () => {
+    const exePath = join(TEST_DIR, "RiseAndFall.exe");
+    await writeFile(exePath, "orig-exe", "utf-8");
+    await backupGameFile(TEST_DIR, "RiseAndFall.exe");
+    await writeFile(exePath, "mod-exe", "utf-8");
+
+    await recordInstalledMod(TEST_DIR, "mod_a", "ha", ["RiseAndFall.exe"], "RiseAndFall.exe", [
+      "RiseAndFall.exe",
+    ]);
+    await recordInstalledMod(TEST_DIR, "mod_b", "hb", ["RiseAndFall.exe"], "RiseAndFall.exe", [
+      "RiseAndFall.exe",
+    ]);
+
+    // Removing mod_a must leave exe and backup untouched because mod_b still references it
+    const resA = await removeInstalledMod(TEST_DIR, "mod_a");
+    expect(resA.success).toBe(true);
+    expect(resA.restoredCount).toBe(0);
+    expect(await readFile(exePath, "utf-8")).toBe("mod-exe");
+    expect(hasBackupFile(TEST_DIR, "RiseAndFall.exe")).toBe(true);
+
+    // Simulate user deleting the backup manually before uninstalling mod_b
+    await rm(getBackupsDir(TEST_DIR), { recursive: true, force: true });
+    const resB = await removeInstalledMod(TEST_DIR, "mod_b");
+    expect(resB.success).toBe(true);
+    expect(resB.restoredCount).toBe(0);
+    expect(resB.removedCount).toBe(0);
+    expect(existsSync(exePath)).toBe(true);
   });
 });

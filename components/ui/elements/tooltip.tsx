@@ -1,4 +1,5 @@
 import type { EventPayload, MotionStyle, StyleDesc } from "@gpuix/react";
+import { AnimatePresence, DismissableLayer } from "@gpuix/react";
 import {
   Children,
   cloneElement,
@@ -101,26 +102,25 @@ export type TooltipSide =
   | "bottom-start"
   | "bottom-end";
 
-const TOOLTIP_ANIMATION_DURATION = 0.15;
-const TOOLTIP_SLIDE_OFFSET = 6;
+const TOOLTIP_ANIMATION_DURATION = 0.095;
+const TOOLTIP_SLIDE_OFFSET = 4;
 
 interface TooltipSideConfig {
   side: "top" | "bottom" | "left" | "right";
   align: "start" | "center" | "end";
-  marginKey: "marginBottom" | "marginTop" | "marginRight" | "marginLeft";
   axis: "top" | "left";
   sign: 1 | -1;
 }
 
 const TOOLTIP_SIDE_CONFIG: Record<TooltipSide, TooltipSideConfig> = {
-  top: { side: "top", align: "center", marginKey: "marginBottom", axis: "top", sign: 1 },
-  bottom: { side: "bottom", align: "center", marginKey: "marginTop", axis: "top", sign: -1 },
-  left: { side: "left", align: "center", marginKey: "marginRight", axis: "left", sign: 1 },
-  right: { side: "right", align: "center", marginKey: "marginLeft", axis: "left", sign: -1 },
-  "top-start": { side: "top", align: "start", marginKey: "marginBottom", axis: "top", sign: 1 },
-  "top-end": { side: "top", align: "end", marginKey: "marginBottom", axis: "top", sign: 1 },
-  "bottom-start": { side: "bottom", align: "start", marginKey: "marginTop", axis: "top", sign: -1 },
-  "bottom-end": { side: "bottom", align: "end", marginKey: "marginTop", axis: "top", sign: -1 },
+  top: { side: "top", align: "center", axis: "top", sign: 1 },
+  bottom: { side: "bottom", align: "center", axis: "top", sign: -1 },
+  left: { side: "left", align: "center", axis: "left", sign: 1 },
+  right: { side: "right", align: "center", axis: "left", sign: -1 },
+  "top-start": { side: "top", align: "start", axis: "top", sign: 1 },
+  "top-end": { side: "top", align: "end", axis: "top", sign: 1 },
+  "bottom-start": { side: "bottom", align: "start", axis: "top", sign: -1 },
+  "bottom-end": { side: "bottom", align: "end", axis: "top", sign: -1 },
 };
 
 export interface TooltipProps {
@@ -135,7 +135,7 @@ export interface TooltipProps {
 export function Tooltip({
   content,
   side = "top",
-  offset = 6,
+  offset = 4,
   disabled = false,
   children,
   style = {},
@@ -158,6 +158,11 @@ export function Tooltip({
     }
   }, []);
 
+  const close = useCallback(() => {
+    activeSourcesRef.current.clear();
+    setIsOpen(false);
+  }, []);
+
   useEffect(() => {
     if (isDisabledOrEmpty) {
       activeSourcesRef.current.clear();
@@ -175,7 +180,6 @@ export function Tooltip({
   }
 
   const sideCfg = TOOLTIP_SIDE_CONFIG[side] ?? TOOLTIP_SIDE_CONFIG.top;
-  const margin: StyleDesc = { [sideCfg.marginKey]: offset };
   const lowSpec = isLowSpecMode();
   const initialMotion: MotionStyle = {
     opacity: 0,
@@ -215,51 +219,65 @@ export function Tooltip({
         }}
       >
         {renderedChildren}
-        {isOpen && (
-          <anchored
-            side={sideCfg.side}
-            align={sideCfg.align}
-            style={{
-              position: "absolute",
-              ...margin,
-            }}
-          >
-            <motion.div
-              initial={lowSpec ? false : initialMotion}
-              animate={animateMotion}
-              transition={{ duration: TOOLTIP_ANIMATION_DURATION, ease: "easeOut" }}
+        <AnimatePresence>
+          {isOpen ? (
+            <anchored
+              key="tooltip-anchored"
+              side={sideCfg.side}
+              align={sideCfg.align}
+              gap={offset}
+              deferred
+              priority={1}
+              fit="snap"
+              snapMargin={8}
+              occlude={false}
               style={{
-                position: "relative",
-                backgroundColor: theme.colors.popover,
-                borderColor: theme.colors.border,
-                borderWidth: 1,
-                borderRadius: theme.radius.sm,
-                paddingTop: 4,
-                paddingBottom: 4,
-                paddingLeft: 8,
-                paddingRight: 8,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
+                position: "absolute",
+                pointerEvents: "none",
+                backgroundColor: "transparent",
               }}
             >
-              {typeof content === "string" ? (
-                <text
+              <DismissableLayer onEscapeKeyDown={close}>
+                <motion.div
+                  initial={lowSpec ? false : initialMotion}
+                  animate={animateMotion}
+                  exit={lowSpec ? undefined : initialMotion}
+                  transition={{ duration: TOOLTIP_ANIMATION_DURATION, ease: [0.16, 1, 0.3, 1] }}
                   style={{
-                    fontFamily: theme.fontFamily,
-                    color: theme.colors.popoverFg,
-                    fontSize: 12,
-                    userSelect: "none",
+                    position: "relative",
+                    backgroundColor: theme.colors.popover,
+                    borderColor: theme.colors.border,
+                    borderWidth: 1,
+                    borderRadius: theme.radius.sm,
+                    paddingTop: 4,
+                    paddingBottom: 4,
+                    paddingLeft: 8,
+                    paddingRight: 8,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                   }}
                 >
-                  {content}
-                </text>
-              ) : (
-                content
-              )}
-            </motion.div>
-          </anchored>
-        )}
+                  {typeof content === "string" ? (
+                    <text
+                      style={{
+                        fontFamily: theme.fontFamily,
+                        color: theme.colors.popoverFg,
+                        fontSize: 12,
+                        userSelect: "none",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {content}
+                    </text>
+                  ) : (
+                    content
+                  )}
+                </motion.div>
+              </DismissableLayer>
+            </anchored>
+          ) : null}
+        </AnimatePresence>
       </div>
     </TooltipHoverContext.Provider>
   );

@@ -1,6 +1,6 @@
 import type { MotionDivProps, PublicInstance } from "@gpuix/react";
-import { motion as gpuixMotion } from "@gpuix/react";
-import React from "react";
+import { motion as gpuixMotion, usePresence } from "@gpuix/react";
+import React, { useEffect } from "react";
 
 let lowSpecEnabled = false;
 
@@ -13,7 +13,18 @@ export function isLowSpecMode(): boolean {
 }
 
 const FallbackDiv = React.forwardRef<PublicInstance, MotionDivProps>(
-  ({ initial: _initial, animate, transition: _transition, style, children, ...props }, ref) => {
+  (
+    { initial: _initial, animate, exit: _exit, transition: _transition, style, children, ...props },
+    ref,
+  ) => {
+    const [isPresent, safeToRemove] = usePresence();
+
+    useEffect(() => {
+      if (!isPresent) {
+        safeToRemove?.();
+      }
+    }, [isPresent, safeToRemove]);
+
     const finalStyle = {
       ...style,
       ...(typeof animate === "object" ? animate : {}),

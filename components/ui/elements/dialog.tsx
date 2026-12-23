@@ -1,4 +1,11 @@
 import type { StyleDesc } from "@gpuix/react";
+import { AnimatePresence } from "@gpuix/react";
+import {
+  DialogBackdrop,
+  DialogPopup,
+  DialogPortal,
+  Dialog as GpuixDialog,
+} from "@gpuix/react/dialog";
 import {
   createContext,
   type ReactNode,
@@ -7,103 +14,21 @@ import {
   useEffect,
   useId,
   useRef,
-  useState,
-  useSyncExternalStore,
 } from "react";
 import { X } from "@/icon";
 import { isLowSpecMode, safeMotion as motion } from "../motion-compat";
 import { theme } from "../theme";
 import { Button } from "./button";
 import { isToastActive } from "./toast";
+import { useViewVisibility } from "./view";
 
-type DialogListener = () => void;
-
-class DialogStore {
-  private dialogs = new Map<string, ReactNode>();
-  private listeners = new Set<DialogListener>();
-
-  subscribe = (listener: DialogListener) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  getSnapshot = () => {
-    return this.dialogs;
-  };
-
-  set = (id: string, node: ReactNode) => {
-    this.dialogs = new Map(this.dialogs);
-    this.dialogs.set(id, node);
-    this.emit();
-  };
-
-  delete = (id: string) => {
-    if (!this.dialogs.has(id)) return;
-    this.dialogs = new Map(this.dialogs);
-    this.dialogs.delete(id);
-    this.emit();
-  };
-
-  private emit() {
-    for (const listener of this.listeners) {
-      listener();
-    }
-  }
-}
-
-export const dialogStore = new DialogStore();
-
-export function DialogHost() {
-  const dialogs = useSyncExternalStore(
-    dialogStore.subscribe,
-    dialogStore.getSnapshot,
-    dialogStore.getSnapshot,
-  );
-
-  if (dialogs.size === 0) {
-    return null;
-  }
-
-  return (
-    <div
-      style={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        pointerEvents: "auto",
-      }}
-    >
-      {Array.from(dialogs.values())}
-    </div>
-  );
-}
-
+/**
+ * Kept as a lightweight passthrough for backwards compatibility.
+ * Dialogs now render directly into a native `@gpuix/react/dialog` full-window
+ * anchored portal layer without a global store.
+ */
 export function DialogProvider({ children }: { children: ReactNode }) {
-  return (
-    <div
-      style={{
-        position: "relative",
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        minWidth: 0,
-        minHeight: 0,
-      }}
-    >
-      {children}
-      <DialogHost />
-    </div>
-  );
+  return <>{children}</>;
 }
 
 interface DialogContextValue {
@@ -125,6 +50,8 @@ export interface DialogProps {
   isOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   onClose?: () => void;
+  /** Called when a parent view requests forced dismissal (e.g. `dismissDialogs: true`). */
+  onForceClose?: () => void;
   children?: ReactNode;
   closeOnOutsideClick?: boolean;
   width?: number | string;
@@ -297,14 +224,24 @@ export function DialogBody({ children, style = {} }: DialogBodyProps) {
         minHeight: 0,
         overflowY: "scroll",
         overflowX: "hidden",
-        paddingLeft: 16,
-        paddingRight: 16,
-        paddingTop: 8,
-        paddingBottom: 16,
-        ...style,
+        scrollbarColor: theme.colors.border,
+        scrollbarWidth: 6,
       }}
     >
-      {children}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          width: "100%",
+          paddingLeft: 16,
+          paddingRight: 16,
+          paddingTop: 8,
+          paddingBottom: 16,
+          ...style,
+        }}
+      >
+        {children}
+      </div>
     </div>
   );
 }
@@ -341,6 +278,7 @@ export function Dialog({
   isOpen,
   onOpenChange,
   onClose,
+  onForceClose,
   children,
   closeOnOutsideClick = true,
   width = 520,
@@ -350,138 +288,134 @@ export function Dialog({
   style = {},
 }: DialogProps) {
   const isVisible = open !== undefined ? open : (isOpen ?? false);
+  const { isActive: isViewActive, registerOpenDialog, dismissVersion } = useViewVisibility();
   const id = useId();
-  const [mounted, setMounted] = useState(isVisible);
-  const [isClosing, setIsClosing] = useState(false);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lowSpec = isLowSpecMode();
 
   const handleClose = useCallback(() => {
     onOpenChange?.(false);
     onClose?.();
   }, [onOpenChange, onClose]);
 
-  const handleOutsideClick = useCallback(() => {
+  useEffect(() => {
+    if (!isVisible) return;
+    return registerOpenDialog(id);
+  }, [isVisible, id, registerOpenDialog]);
+
+  const lastDismissVersionRef = useRef(dismissVersion);
+  useEffect(() => {
+    if (dismissVersion !== lastDismissVersionRef.current) {
+      lastDismissVersionRef.current = dismissVersion;
+      if (isVisible) {
+        if (onForceClose) {
+          onForceClose();
+        } else {
+          handleClose();
+        }
+      }
+    }
+  }, [dismissVersion, isVisible, onForceClose, handleClose]);
+
+  const handleOutsidePress = useCallback(() => {
     if (isToastActive()) {
       return;
     }
-    if (closeOnOutsideClick && !isClosing) {
+    if (closeOnOutsideClick) {
       handleClose();
     }
-  }, [closeOnOutsideClick, isClosing, handleClose]);
+  }, [closeOnOutsideClick, handleClose]);
 
-  useEffect(() => {
-    if (isVisible) {
-      if (closeTimerRef.current) {
-        clearTimeout(closeTimerRef.current);
-        closeTimerRef.current = null;
-      }
-      setMounted(true);
-      setIsClosing(false);
-    } else if (mounted) {
-      if (isLowSpecMode()) {
-        setMounted(false);
-        setIsClosing(false);
-      } else {
-        setIsClosing(true);
-        closeTimerRef.current = setTimeout(() => {
-          setMounted(false);
-          setIsClosing(false);
-          closeTimerRef.current = null;
-        }, 160);
-      }
-    }
+  if (!isViewActive) {
+    return null;
+  }
 
-    return () => {
-      if (closeTimerRef.current) {
-        clearTimeout(closeTimerRef.current);
-      }
-    };
-  }, [isVisible, mounted]);
-
-  const lowSpec = isLowSpecMode();
-  const initialMotion = lowSpec ? { opacity: 1, top: 0 } : { opacity: 0, top: 12 };
-  const animateMotion = isClosing ? { opacity: 0, top: 12 } : { opacity: 1, top: 0 };
   const transitionConfig = lowSpec
     ? { duration: 0 }
     : {
         duration: 0.16,
-        ease: isClosing ? ("easeIn" as const) : ("easeOut" as const),
+        ease: "easeOut" as const,
       };
 
-  const content = mounted ? (
-    <DialogContext.Provider key={id} value={{ onClose: handleClose }}>
-      <motion.div
-        initial={lowSpec ? false : { opacity: 0 }}
-        animate={isClosing ? { opacity: 0 } : { opacity: 1 }}
-        transition={transitionConfig}
-        onMouseDown={handleOutsideClick}
-        onClick={handleOutsideClick}
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          width: "100%",
-          height: "100%",
-          backgroundColor: "rgba(0, 0, 0, 0.6)",
-          pointerEvents: isClosing ? "none" : "auto",
-        }}
-      />
-
-      <div
-        onMouseDownOutside={handleOutsideClick}
-        style={{
-          position: "relative",
-          pointerEvents: isClosing ? "none" : "auto",
-        }}
-      >
-        <motion.div
-          initial={isClosing ? false : initialMotion}
-          animate={animateMotion}
-          transition={transitionConfig}
-          style={{
-            position: "relative",
-            width,
-            minWidth,
-            maxWidth,
-            maxHeight,
-            display: "flex",
-            flexDirection: "column",
-            backgroundColor: theme.colors.bg,
-            borderWidth: 1,
-            borderColor: theme.colors.border,
-            borderRadius: theme.radius.lg,
-            overflow: "hidden",
-            boxShadow: {
-              offsetX: 0,
-              offsetY: 8,
-              blurRadius: 24,
-              spreadRadius: 0,
-              color: "#000000",
-            },
-            ...style,
+  return (
+    <AnimatePresence>
+      {isVisible ? (
+        <GpuixDialog
+          key={id}
+          open
+          modal
+          disablePointerDismissal={!closeOnOutsideClick}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) {
+              if (isToastActive()) return;
+              handleClose();
+            }
           }}
         >
-          {children}
-        </motion.div>
-      </div>
-    </DialogContext.Provider>
-  ) : null;
-
-  useEffect(() => {
-    if (mounted && content) {
-      dialogStore.set(id, content);
-    } else {
-      dialogStore.delete(id);
-    }
-  }, [id, mounted, content]);
-
-  useEffect(() => {
-    return () => {
-      dialogStore.delete(id);
-    };
-  }, [id]);
-
-  return null;
+          <DialogPortal>
+            <DialogBackdrop
+              onMouseDown={handleOutsidePress}
+              style={{
+                backgroundColor: "transparent",
+              }}
+            />
+            <motion.div
+              initial={lowSpec ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={transitionConfig}
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                width: "100%",
+                height: "100%",
+                backgroundColor: "rgba(0, 0, 0, 0.6)",
+                pointerEvents: "none",
+              }}
+            />
+            <DialogPopup
+              style={{
+                position: "relative",
+              }}
+            >
+              <DialogContext.Provider value={{ onClose: handleClose }}>
+                <motion.div
+                  initial={lowSpec ? false : { opacity: 0, top: 12 }}
+                  animate={{ opacity: 1, top: 0 }}
+                  exit={{ opacity: 0, top: 12 }}
+                  transition={transitionConfig}
+                  style={{
+                    position: "relative",
+                    width,
+                    minWidth,
+                    maxWidth,
+                    maxHeight,
+                    display: "flex",
+                    flexDirection: "column",
+                    backgroundColor: theme.colors.bg,
+                    borderWidth: 1,
+                    borderColor: theme.colors.border,
+                    borderRadius: theme.radius.lg,
+                    overflow: "hidden",
+                    boxShadow: {
+                      offsetX: 0,
+                      offsetY: 8,
+                      blurRadius: 24,
+                      spreadRadius: 0,
+                      color: "#000000",
+                    },
+                    ...style,
+                  }}
+                >
+                  {children}
+                </motion.div>
+              </DialogContext.Provider>
+            </DialogPopup>
+          </DialogPortal>
+        </GpuixDialog>
+      ) : null}
+    </AnimatePresence>
+  );
 }

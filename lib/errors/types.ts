@@ -1,6 +1,5 @@
 export type LauncherErrorCode =
   | "GAME_EXE_NOT_FOUND"
-  | "DGV_EXE_NOT_FOUND"
   | "TARGET_DIR_REQUIRED"
   | "TARGET_DIR_INVALID"
   | "FS_ACCESS_DENIED"

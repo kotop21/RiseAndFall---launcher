@@ -1,12 +1,14 @@
 import { createRenderer, type EventPayload, type GpuixRenderer } from "@gpuix/react";
 import { setLowSpecMode } from "@/components/ui/motion-compat";
 import { getDevArgs } from "@/lib/dev/cli";
+import { logger } from "@/lib/logger";
 
 interface FrameLoopOptions {
   onTerminated?: () => void;
   lowSpecMode?: boolean;
 }
 
+const FRAME_WAKE_FALLBACK_MS = 100;
 const activeBackgroundOperations = new Set<string>();
 let wakeAdaptiveRenderer: (() => void) | null = null;
 
@@ -74,8 +76,15 @@ export function setupAdaptiveRenderer(windowOptions: {
       return { stop: () => {} };
     }
 
+    let usesFrameWake = false;
+    const loopStartedAt = performance.now();
+
     const stop = () => {
+      if (stopped) return;
       stopped = true;
+      if (usesFrameWake) {
+        renderer.setFrameWakeCallback?.(null);
+      }
       if (timer !== null) clearTimeout(timer);
       timer = null;
       wakeAdaptiveRenderer = null;
@@ -84,8 +93,18 @@ export function setupAdaptiveRenderer(windowOptions: {
     const loop = () => {
       if (stopped) return;
 
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+
       const started = performance.now();
-      const running = renderer.tick();
+      let running = true;
+      try {
+        running = renderer.tick();
+      } catch (err) {
+        logger.error("render", "frame loop tick error", err);
+      }
 
       if (running === false) {
         stop();
@@ -93,9 +112,21 @@ export function setupAdaptiveRenderer(windowOptions: {
         return;
       }
 
+      if (stopped) return;
+
       const elapsed = performance.now() - started;
       const isIdle = performance.now() - lastActivityTime > 2000;
       const hasBgActivity = activeBackgroundOperations.size > 0;
+
+      if (usesFrameWake) {
+        // На macOS @gpuix/native@0.11.0 пробуждает JS через display-link callback.
+        // В первые 400 мс держим быстрый 16 мс тик, чтобы AppKit/Metal без задержки отрисовал первый кадр.
+        // Дальше — 100 мс fallback на случай скрытого/occluded окна.
+        const isWarmup = performance.now() - loopStartedAt < 400;
+        isThrottledSleep = !isWarmup;
+        timer = setTimeout(loop, isWarmup ? 16 : FRAME_WAKE_FALLBACK_MS);
+        return;
+      }
 
       let targetFrameMs: number;
 
@@ -126,6 +157,8 @@ export function setupAdaptiveRenderer(windowOptions: {
     };
 
     runLoop = loop;
+    // На Windows сохраняем адаптивный AFK-поллинг 500 мс; на macOS включаем display-link wake.
+    usesFrameWake = !isWin && renderer.setFrameWakeCallback?.(loop) === true;
     loop();
     return { stop };
   };

@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { access } from "node:fs/promises";
 import { join } from "node:path";
+import { useGpuix } from "@gpuix/react";
 import { type ReactNode, useCallback } from "react";
 import { logger } from "@/lib/logger";
 
@@ -269,24 +270,109 @@ export async function openFolderDialog(
   return { paths: rawPaths, validPaths };
 }
 
+async function validateRequiredFile(
+  rawPaths: string[],
+  requiredFile?: string,
+): Promise<FolderDialogResult> {
+  if (!requiredFile) {
+    return { paths: rawPaths, validPaths: rawPaths };
+  }
+
+  const cleanReq = requiredFile.replace(/^[\\/]+/, "");
+  const validPaths: string[] = [];
+
+  for (const root of rawPaths) {
+    const cleanRoot = root.replace(/[\\/]+$/, "");
+    const targetFilePath = join(cleanRoot, cleanReq);
+    const exists = await checkFileExists(targetFilePath);
+    if (exists) {
+      validPaths.push(root);
+    }
+  }
+
+  return { paths: rawPaths, validPaths };
+}
+
 export function useFileDialog() {
-  const pickFile = useCallback(async (options: FileDialogOptions = {}): Promise<string | null> => {
-    const paths = await openFileDialog({ ...options, multiple: false });
-    return paths && paths.length > 0 && paths[0] ? paths[0] : null;
-  }, []);
+  const { renderer } = useGpuix();
+
+  const tryNativePrompt = useCallback(
+    async (options: {
+      files?: boolean;
+      directories?: boolean;
+      multiple?: boolean;
+      prompt?: string;
+    }): Promise<string[] | null | undefined> => {
+      const promptForPaths = renderer?.promptForPaths;
+      if (typeof promptForPaths !== "function") {
+        return undefined;
+      }
+      try {
+        return await promptForPaths.call(renderer, options);
+      } catch (err) {
+        logger.warn("file-picker", "native promptForPaths failed, falling back to OS dialog", err);
+        return undefined;
+      }
+    },
+    [renderer],
+  );
+
+  const pickFile = useCallback(
+    async (options: FileDialogOptions = {}): Promise<string | null> => {
+      const hasExtensions = Boolean(options.extensions && options.extensions.length > 0);
+      if (!hasExtensions) {
+        const nativeRes = await tryNativePrompt({
+          files: true,
+          directories: false,
+          multiple: false,
+          prompt: options.title,
+        });
+        if (nativeRes !== undefined) {
+          return nativeRes && nativeRes.length > 0 && nativeRes[0] ? nativeRes[0] : null;
+        }
+      }
+      const paths = await openFileDialog({ ...options, multiple: false });
+      return paths && paths.length > 0 && paths[0] ? paths[0] : null;
+    },
+    [tryNativePrompt],
+  );
 
   const pickFiles = useCallback(
     async (options: FileDialogOptions = {}): Promise<string[] | null> => {
+      const hasExtensions = Boolean(options.extensions && options.extensions.length > 0);
+      if (!hasExtensions) {
+        const nativeRes = await tryNativePrompt({
+          files: true,
+          directories: false,
+          multiple: true,
+          prompt: options.title,
+        });
+        if (nativeRes !== undefined) {
+          return nativeRes && nativeRes.length > 0 ? nativeRes : null;
+        }
+      }
       return await openFileDialog({ ...options, multiple: true });
     },
-    [],
+    [tryNativePrompt],
   );
 
   const pickFolder = useCallback(
     async (
       options: FolderDialogOptions = {},
     ): Promise<string | { path: string; isValid: boolean } | null> => {
-      const res = await openFolderDialog({ ...options, multiple: false });
+      let res: FolderDialogResult | null = null;
+      const nativeRes = await tryNativePrompt({
+        files: false,
+        directories: true,
+        multiple: false,
+        prompt: options.title,
+      });
+      if (nativeRes !== undefined) {
+        if (!nativeRes || nativeRes.length === 0) return null;
+        res = await validateRequiredFile(nativeRes, options.requiredFile);
+      } else {
+        res = await openFolderDialog({ ...options, multiple: false });
+      }
       if (!res || res.paths.length === 0) return null;
 
       const chosenPath = res.paths[0];
@@ -299,14 +385,26 @@ export function useFileDialog() {
       }
       return chosenPath;
     },
-    [],
+    [tryNativePrompt],
   );
 
   const pickFolders = useCallback(
     async (
       options: FolderDialogOptions = {},
     ): Promise<string[] | { paths: string[]; validPaths: string[] } | null> => {
-      const res = await openFolderDialog({ ...options, multiple: true });
+      let res: FolderDialogResult | null = null;
+      const nativeRes = await tryNativePrompt({
+        files: false,
+        directories: true,
+        multiple: true,
+        prompt: options.title,
+      });
+      if (nativeRes !== undefined) {
+        if (!nativeRes || nativeRes.length === 0) return null;
+        res = await validateRequiredFile(nativeRes, options.requiredFile);
+      } else {
+        res = await openFolderDialog({ ...options, multiple: true });
+      }
       if (!res || res.paths.length === 0) return null;
 
       if (options.requiredFile) {
@@ -314,7 +412,7 @@ export function useFileDialog() {
       }
       return res.paths;
     },
-    [],
+    [tryNativePrompt],
   );
 
   return { pickFile, pickFiles, pickFolder, pickFolders };
@@ -336,22 +434,26 @@ export function FilePickerTrigger({
   const { pickFile, pickFiles, pickFolder, pickFolders } = useFileDialog();
 
   const handlePick = async () => {
-    if (mode === "folder") {
-      if (options.multiple) {
-        const res = await pickFolders(options);
-        if (res) onSelect(res);
+    try {
+      if (mode === "folder") {
+        if (options.multiple) {
+          const res = await pickFolders(options);
+          if (res) onSelect(res);
+        } else {
+          const res = await pickFolder(options);
+          if (res) onSelect(res);
+        }
       } else {
-        const res = await pickFolder(options);
-        if (res) onSelect(res);
+        if (options.multiple) {
+          const res = await pickFiles(options);
+          if (res) onSelect(res);
+        } else {
+          const res = await pickFile(options);
+          if (res) onSelect(res);
+        }
       }
-    } else {
-      if (options.multiple) {
-        const res = await pickFiles(options);
-        if (res) onSelect(res);
-      } else {
-        const res = await pickFile(options);
-        if (res) onSelect(res);
-      }
+    } catch (err) {
+      logger.error("file-picker", "FilePickerTrigger pick failed", err);
     }
   };
 

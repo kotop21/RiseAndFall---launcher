@@ -1,4 +1,5 @@
 import type { EventPayload, StyleDesc } from "@gpuix/react";
+import { buttonProps as gpuixButtonProps } from "@gpuix/react/button";
 import type { ReactNode } from "react";
 import { useFeatureBadge } from "@/lib/features";
 import { isLowSpecMode } from "../motion-compat";
@@ -6,7 +7,7 @@ import { theme } from "../theme";
 import { FeatureDot } from "./feature-dot";
 import { useTooltipTrigger } from "./tooltip";
 
-export type ButtonVariant = "default" | "secondary" | "outline" | "ghost" | "destructive";
+export type ButtonVariant = "default" | "secondary" | "outline" | "ghost" | "destructive" | "plain";
 export type ButtonSize = "sm" | "default" | "lg" | "icon";
 
 export interface ButtonProps {
@@ -88,15 +89,21 @@ export function Button({
       text: theme.colors.destructiveFg,
       hoverBg: theme.colors.destructiveHover,
     },
+    plain: {
+      bg: "transparent",
+      text: theme.colors.mutedFg,
+      hoverBg: "transparent",
+    },
   };
 
   const s = sizes[size];
   const v = variants[variant];
+  const isPlain = variant === "plain";
   const shouldAnimate = pressAnimation && !isLowSpecMode();
   const baseTop = typeof style.top === "number" ? style.top : 0;
 
   const activeStyle: Omit<StyleDesc, "hover" | "active"> = {
-    backgroundColor: v.hoverBg,
+    backgroundColor: isPlain ? "transparent" : v.hoverBg,
     ...(shouldAnimate ? { top: baseTop + 1 } : {}),
     ...(style.active || {}),
   };
@@ -107,10 +114,14 @@ export function Button({
     onClick?.();
   };
 
+  const a11yButtonProps = gpuixButtonProps({
+    disabled,
+    onClick: handleDivClick,
+  });
+
   return (
     <div
-      tabIndex={disabled ? -1 : 0}
-      onClick={disabled ? undefined : handleDivClick}
+      {...a11yButtonProps}
       {...tooltipHandlers}
       style={{
         position: style.position ?? "relative",
@@ -125,12 +136,24 @@ export function Button({
         paddingLeft: s.px,
         paddingRight: s.px,
         borderRadius: theme.radius.md,
-        backgroundColor: disabled ? theme.colors.muted : v.bg,
+        backgroundColor: isPlain ? "transparent" : disabled ? theme.colors.muted : v.bg,
         borderWidth: v.border ? 1 : 0,
         borderColor: v.border ?? "transparent",
         cursor: disabled ? "not-allowed" : "pointer",
         opacity: disabled ? 0.5 : 1,
-        hover: disabled ? undefined : { backgroundColor: v.hoverBg, ...(style.hover || {}) },
+        hover: disabled
+          ? undefined
+          : isPlain
+            ? { opacity: 0.8, ...(style.hover || {}) }
+            : { backgroundColor: v.hoverBg, ...(style.hover || {}) },
+        focusVisible: disabled
+          ? undefined
+          : {
+              outlineWidth: 2,
+              outlineColor: theme.colors.ring,
+              outlineOffset: 2,
+              ...(style.focusVisible || {}),
+            },
         ...style,
         active: disabled ? undefined : activeStyle,
       }}

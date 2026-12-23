@@ -183,7 +183,7 @@ export function Header({ config, onConfigChange, onOpenSettings, onOpenInstall }
     if (isRunning) return t("header.gameRunning");
     if (isValidating) return t("install.processing");
     if (!gameExists) {
-      return !isPathConfigured ? t("toasts.dgvPathRequiredDesc") : t("toasts.gameMissingDesc");
+      return !isPathConfigured ? t("toasts.gamePathRequiredDesc") : t("toasts.gameMissingDesc");
     }
     if (!isWin) return t("header.osUnsupportedDesc");
     return "";
@@ -194,7 +194,7 @@ export function Header({ config, onConfigChange, onOpenSettings, onOpenInstall }
       return isReinstall ? t("install.titleReinstall") : t("install.titleInstall");
     }
     if (isRunning) return t("header.gameRunning");
-    if (!isPathConfigured) return t("toasts.dgvPathRequiredDesc");
+    if (!isPathConfigured) return t("toasts.gamePathRequiredDesc");
     if (!isValidating && !gameExists) return t("toasts.gameMissingDesc");
     return "";
   };

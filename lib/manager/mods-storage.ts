@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { readdir, rmdir, unlink } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import { logger } from "@/lib/logger";
+import { restoreBackupFile } from "./backups";
 import { readLauncherJson, writeLauncherJson } from "./launcher-storage";
 
 export const MODS_MANIFEST_FILE_NAME = "mods.json";
@@ -12,6 +13,7 @@ export interface InstalledModRecord {
   currentHash?: string;
   installedAt: number;
   files: string[];
+  backups?: string[];
 }
 
 export interface ModsManifest {
@@ -70,6 +72,7 @@ export async function recordInstalledMod(
   hash: string,
   files: string[],
   check_file?: string,
+  backups?: string[],
 ): Promise<boolean> {
   const cleanDir = gameDir.trim();
   if (!cleanDir || !modId) return false;
@@ -77,12 +80,16 @@ export async function recordInstalledMod(
   try {
     const manifest = await loadModsManifest(cleanDir);
     const cleanFiles = Array.from(new Set(files.map((f) => f.replace(/\\/g, "/")))).sort();
+    const cleanBackups = backups
+      ? Array.from(new Set(backups.map((f) => f.replace(/\\/g, "/")))).sort()
+      : [];
 
     manifest.mods[modId] = {
       hash: hash.toLowerCase().trim(),
       check_file: check_file ? check_file.trim().replace(/\\/g, "/") : undefined,
       installedAt: Date.now(),
       files: cleanFiles,
+      ...(cleanBackups.length > 0 ? { backups: cleanBackups } : {}),
     };
 
     return await saveModsManifest(cleanDir, manifest);
@@ -95,10 +102,10 @@ export async function recordInstalledMod(
 export async function removeInstalledMod(
   gameDir: string,
   modId: string,
-): Promise<{ success: boolean; removedCount: number }> {
+): Promise<{ success: boolean; removedCount: number; restoredCount: number }> {
   const cleanRoot = resolve(gameDir.trim());
   if (!cleanRoot || !existsSync(cleanRoot)) {
-    return { success: false, removedCount: 0 };
+    return { success: false, removedCount: 0, restoredCount: 0 };
   }
 
   try {
@@ -106,12 +113,25 @@ export async function removeInstalledMod(
     const record = manifest.mods[modId];
     if (!record) {
       logger.warn("mods-storage", `No mod record found for ${modId} in: ${cleanRoot}`);
-      return { success: true, removedCount: 0 };
+      return { success: true, removedCount: 0, restoredCount: 0 };
+    }
+
+    const backupSet = new Set((record.backups || []).map((f) => f.replace(/\\/g, "/")));
+    const otherModsFiles = new Set<string>();
+    for (const [otherId, otherRecord] of Object.entries(manifest.mods)) {
+      if (otherId === modId || !otherRecord) continue;
+      for (const f of otherRecord.files || []) {
+        otherModsFiles.add(f.replace(/\\/g, "/"));
+      }
+      for (const b of otherRecord.backups || []) {
+        otherModsFiles.add(b.replace(/\\/g, "/"));
+      }
     }
 
     logger.info("mods-storage", `Removing ${record.files.length} files for mod ${modId}...`);
 
     let removedCount = 0;
+    let restoredCount = 0;
     const touchedDirs = new Set<string>();
 
     for (const relPath of record.files) {
@@ -120,9 +140,27 @@ export async function removeInstalledMod(
         continue;
       }
 
+      if (otherModsFiles.has(norm)) {
+        logger.info("mods-storage", `Skipping shared file ${norm} (still used by another mod)`);
+        continue;
+      }
+
       const fullPath = resolve(join(cleanRoot, norm));
       if (!fullPath.startsWith(cleanRoot + sep) && fullPath !== cleanRoot) {
         logger.warn("mods-storage", `Skipping suspicious path: ${relPath}`);
+        continue;
+      }
+
+      if (backupSet.has(norm)) {
+        const restored = await restoreBackupFile(cleanRoot, norm, { removeBackup: true });
+        if (restored) {
+          restoredCount++;
+        } else {
+          logger.warn(
+            "mods-storage",
+            `Keeping file ${norm} because its original backup could not be restored`,
+          );
+        }
         continue;
       }
 
@@ -160,11 +198,11 @@ export async function removeInstalledMod(
 
     logger.info(
       "mods-storage",
-      `Successfully uninstalled mod ${modId} (${removedCount} files removed)`,
+      `Successfully uninstalled mod ${modId} (${removedCount} removed, ${restoredCount} restored)`,
     );
-    return { success: true, removedCount };
+    return { success: true, removedCount, restoredCount };
   } catch (err) {
     logger.error("mods-storage", `Failed uninstalling mod ${modId}:`, err);
-    return { success: false, removedCount: 0 };
+    return { success: false, removedCount: 0, restoredCount: 0 };
   }
 }

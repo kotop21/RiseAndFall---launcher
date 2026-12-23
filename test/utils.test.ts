@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hasDgVoodooCplExe, hasRiseAndFallExe } from "@/lib/utils/game-files";
+import { hasRiseAndFallExe } from "@/lib/utils/game-files";
 import { isLinux, isMac, isWindows } from "@/lib/utils/os";
 import { getLauncherVersion } from "@/lib/utils/version";
 
@@ -25,23 +25,6 @@ describe("Utils: Game Files Validation", () => {
     expect(await hasRiseAndFallExe("")).toBe(false);
     expect(await hasRiseAndFallExe("   ")).toBe(false);
     expect(await hasRiseAndFallExe(undefined)).toBe(false);
-  });
-
-  it("detects dgVoodooCpl.exe when present in target directory", async () => {
-    const testDir = join(tmpdir(), `dgv-game-test-${Date.now()}`);
-    await mkdir(testDir, { recursive: true });
-
-    expect(await hasDgVoodooCplExe(testDir)).toBe(false);
-
-    const exePath = join(testDir, "dgVoodooCpl.exe");
-    await writeFile(exePath, "DUMMY_DGV");
-
-    expect(await hasDgVoodooCplExe(testDir)).toBe(true);
-    await rm(testDir, { recursive: true, force: true });
-  });
-
-  it("handles missing directory for dgVoodoo check", async () => {
-    expect(await hasDgVoodooCplExe("/path/that/does/not/exist/999")).toBe(false);
   });
 });
 

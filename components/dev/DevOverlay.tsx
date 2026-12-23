@@ -10,9 +10,11 @@ export function DevOverlay() {
   const devArgs = getDevArgs();
 
   useEffect(() => {
-    if (IS_DEV_BUILD && devArgs.isDev && devArgs.devMenu) {
-      logger.info("dev:ui", "Dev Menu flag (--dev-menu) active; DevOverlay hook mounted.");
+    if (!IS_DEV_BUILD || !devArgs.isDev || !devArgs.devMenu) {
+      return;
     }
+
+    logger.info("dev:ui", "Dev Menu flag (--dev-menu) active; DevOverlay hook mounted.");
   }, [devArgs.isDev, devArgs.devMenu]);
 
   if (!IS_DEV_BUILD || !devArgs.isDev || !devArgs.devMenu) {

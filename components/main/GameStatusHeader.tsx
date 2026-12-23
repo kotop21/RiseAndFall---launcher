@@ -1,11 +1,13 @@
+import { useState } from "react";
 import { ProfileSwitcher } from "@/components/ProfileSwitcher";
-import { Calendar, Layers, Tag } from "@/icon";
+import { ProfileDetailsDialog } from "@/components/settings/ProfileDetailsDialog";
+import { Calendar, Tag, Wrench } from "@/icon";
+import { switchActiveProfile } from "@/lib/config";
 import type { LauncherConfig } from "@/lib/config/types";
 import { useTranslation } from "@/lib/lang";
 import { logger } from "@/lib/logger";
-import { useGameStatus } from "@/lib/utils/game-status";
 import { getLauncherVersion } from "@/lib/utils/version";
-import { Badge, Column, H1, Muted, Row, theme } from "@/ui";
+import { Badge, Button, Column, H1, Muted, Row, Tooltip, theme } from "@/ui";
 
 const QUOTES = [
   "«Command from above. Conquer on foot.»",
@@ -22,24 +24,18 @@ const launcherLabel = `Launcher v${rawVersion}`;
 interface GameStatusHeaderProps {
   config: LauncherConfig;
   onChangeConfig: (nextConfig: LauncherConfig) => Promise<void> | void;
+  onOpenInstall?: (targetDir?: string) => void;
 }
 
-export function GameStatusHeader({ config, onChangeConfig }: GameStatusHeaderProps) {
+export function GameStatusHeader({ config, onChangeConfig, onOpenInstall }: GameStatusHeaderProps) {
   const { t, lang } = useTranslation();
-  const { dgVoodooExists: isDgVoodooReady } = useGameStatus(config.gameDir);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const handleSelectSlot = async (slotId: string) => {
     if (slotId === config.activeProfileId) return;
     const prevSlotId = config.activeProfileId || "slot-1";
     logger.info("profile", `switch (${prevSlotId} -> ${slotId})`);
-    const target = config.gameProfiles?.find((p) => p.id === slotId);
-    const nextConfig: LauncherConfig = {
-      ...config,
-      activeProfileId: slotId,
-      gameDir: target?.path || "",
-      gameArg: target?.gameArg || config.gameArg,
-    };
-    await onChangeConfig(nextConfig);
+    await onChangeConfig(switchActiveProfile(config, slotId));
   };
 
   const formatLastLaunch = (rawDate: string | null) => {
@@ -82,27 +78,40 @@ export function GameStatusHeader({ config, onChangeConfig }: GameStatusHeaderPro
         >
           {fullTitle}
         </H1>
-        <ProfileSwitcher
-          profiles={config.gameProfiles || []}
-          activeProfileId={config.activeProfileId || "slot-1"}
-          onSelectProfile={handleSelectSlot}
-          onlyConfigured
-          style={{ flexShrink: 0 }}
-        />
+        <Row gap={6} align="center" style={{ flexShrink: 0 }}>
+          <Tooltip content={t("settings.profileSettingsTitle")} side="bottom">
+            <Button
+              variant="plain"
+              size="icon"
+              onClick={() => setDetailsOpen(true)}
+              style={{ width: 24, height: 24 }}
+            >
+              <Wrench size={14} color={theme.colors.mutedFg} />
+            </Button>
+          </Tooltip>
+          <ProfileSwitcher
+            profiles={config.gameProfiles || []}
+            activeProfileId={config.activeProfileId || "slot-1"}
+            onSelectProfile={handleSelectSlot}
+            onlyConfigured
+            style={{ flexShrink: 0 }}
+          />
+        </Row>
       </Row>
+
+      <ProfileDetailsDialog
+        open={detailsOpen}
+        onOpenChange={setDetailsOpen}
+        config={config}
+        onChangeConfig={onChangeConfig}
+        onOpenInstall={onOpenInstall}
+      />
 
       <Row gap={8} align="center">
         <Badge variant="secondary">
           <Row gap={6} align="center">
             <Tag size={12} color={theme.colors.mutedFg} />
             {launcherLabel}
-          </Row>
-        </Badge>
-
-        <Badge variant={isDgVoodooReady ? "success" : "destructive"}>
-          <Row gap={6} align="center">
-            <Layers size={12} color={theme.colors.fg} />
-            {isDgVoodooReady ? t("main.dgVoodooReady") : t("main.dgVoodooMissing")}
           </Row>
         </Badge>
 

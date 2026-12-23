@@ -1,11 +1,12 @@
 import { existsSync } from "node:fs";
-import { unlink } from "node:fs/promises";
-import { join } from "node:path";
+import { copyFile, mkdir, rm, unlink } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { downloadFromMirrors, type ManifestPackage, type ManifestResponse } from "@/lib/api";
 import { createLauncherError, type LauncherAppError, normalizeError } from "@/lib/errors";
 import { extractZip } from "@/lib/explorer/extract";
 import { logger } from "@/lib/logger";
 import { calculateFileSha256 } from "@/lib/utils/hash";
+import { backupGameFiles } from "./backups";
 import { recordInstalledFiles, scanFileStats } from "./install-manifest";
 import {
   loadModsManifest,
@@ -325,7 +326,9 @@ export async function installMod(
     };
   }
 
-  const tempArchivePath = join(cleanDir, `mod_${mod.id}_${Date.now()}.zip`);
+  const timestamp = Date.now();
+  const tempArchivePath = join(cleanDir, `mod_${mod.id}_${timestamp}.zip`);
+  const tempExtractDir = join(cleanDir, `.temp_mod_${mod.id}_${timestamp}`);
 
   try {
     const initialFiles = await scanFileStats(cleanDir);
@@ -367,7 +370,8 @@ export async function installMod(
       percent: 100,
     });
 
-    const extracted = await extractZip(tempArchivePath, cleanDir);
+    await mkdir(tempExtractDir, { recursive: true });
+    const extracted = await extractZip(tempArchivePath, tempExtractDir);
     if (!extracted) {
       return {
         success: false,
@@ -378,26 +382,20 @@ export async function installMod(
       };
     }
 
-    // Determine files that belong to this mod by comparing before and after
-    const currentFiles = await scanFileStats(cleanDir);
-    const modFiles: string[] = [];
-    for (const [relPath, curStat] of currentFiles.entries()) {
-      if (initialFiles.has(relPath)) {
-        const initStat = initialFiles.get(relPath);
-        if (
-          initStat &&
-          initStat.size === curStat.size &&
-          Math.abs(initStat.mtimeMs - curStat.mtimeMs) < 1000
-        ) {
-          continue;
-        }
-      }
-      modFiles.push(relPath);
-    }
+    // Determine exact files contained in the mod archive before modifying the game directory
+    const stagedFiles = await scanFileStats(tempExtractDir);
+    const modFiles = Array.from(stagedFiles.keys()).sort();
 
-    // Also include check_file if it was extracted
-    if (mod.check_file && !modFiles.includes(mod.check_file.replace(/\\/g, "/"))) {
-      modFiles.push(mod.check_file.replace(/\\/g, "/"));
+    // Backup any existing game files that this mod is about to overwrite
+    const filesToBackup = modFiles.filter((relPath) => existsSync(join(cleanDir, relPath)));
+    const backedUpFiles = await backupGameFiles(cleanDir, filesToBackup);
+
+    // Apply staged mod files into the game directory
+    for (const relPath of modFiles) {
+      const srcPath = join(tempExtractDir, relPath);
+      const destPath = join(cleanDir, relPath);
+      await mkdir(dirname(destPath), { recursive: true });
+      await copyFile(srcPath, destPath);
     }
 
     // Determine hash to record
@@ -410,15 +408,15 @@ export async function installMod(
       }
     }
 
-    // 1. Record specifically in .launcher/mods.json
-    await recordInstalledMod(cleanDir, mod.id, finalHash, modFiles, mod.check_file);
+    // 1. Record specifically in .launcher/mods.json (including backed-up original paths)
+    await recordInstalledMod(cleanDir, mod.id, finalHash, modFiles, mod.check_file, backedUpFiles);
 
     // 2. Also record in .launcher/install_manifest.json for global game uninstaller
     await recordInstalledFiles(cleanDir, mod.id, initialFiles);
 
     logger.info(
       "mod-service",
-      `Mod ${mod.id} (${mod.name}) installed successfully (${modFiles.length} files)`,
+      `Mod ${mod.id} (${mod.name}) installed successfully (${modFiles.length} files, ${backedUpFiles.length} backed up)`,
     );
     return { success: true };
   } catch (err) {
@@ -438,6 +436,11 @@ export async function installMod(
     try {
       if (existsSync(tempArchivePath)) {
         await unlink(tempArchivePath);
+      }
+    } catch {}
+    try {
+      if (existsSync(tempExtractDir)) {
+        await rm(tempExtractDir, { recursive: true, force: true });
       }
     } catch {}
   }

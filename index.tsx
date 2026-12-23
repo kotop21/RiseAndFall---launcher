@@ -37,6 +37,7 @@ async function main() {
     {
       renderer,
       ...windowOptions,
+      debugFrameOverlay: devArgs.isDev && devArgs.devMenu ? "minimal" : undefined,
     },
   );
 
