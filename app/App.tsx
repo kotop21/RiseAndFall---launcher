@@ -131,11 +131,11 @@ export function App({ initialConfig, isFirstLaunch = false }: AppProps) {
   }, [handleInstallSuccess]);
 
   const handleOpenReinstall = useCallback(
-    (targetDir?: string) => {
+    (targetDir?: string, source: "main" | "settings" = "settings") => {
       setIsReinstall(true);
       setInstallTargetDir(targetDir || config.gameDir);
       setInstallPrevProfileId(null);
-      setInstallSource("settings");
+      setInstallSource(source);
       setActiveView("install");
     },
     [config.gameDir],
@@ -270,7 +270,11 @@ export function App({ initialConfig, isFirstLaunch = false }: AppProps) {
                   keepMounted
                   style={{ width: "100%", height: "100%" }}
                 >
-                  <MainView config={config} onChangeConfig={handleUpdateConfig} />
+                  <MainView
+                    config={config}
+                    onChangeConfig={handleUpdateConfig}
+                    onOpenInstall={(targetDir) => handleOpenReinstall(targetDir, "main")}
+                  />
                 </View>
 
                 <View

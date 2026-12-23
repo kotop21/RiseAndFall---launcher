@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ProfileSwitcher } from "@/components/ProfileSwitcher";
-import { Folder, Layers, SlidersHorizontal } from "@/icon";
+import { Folder, Layers, Wrench } from "@/icon";
 import { getActiveProfileMeta, switchActiveProfile, updateProfileInConfig } from "@/lib/config";
 import type { LauncherConfig } from "@/lib/config/types";
 import { formatErrorToast } from "@/lib/errors";
@@ -14,6 +14,7 @@ import {
   Label,
   Muted,
   Row,
+  Tooltip,
   theme,
   useFileDialog,
   useToast,
@@ -138,12 +139,11 @@ export function GameProfiles({ config, onChangeConfig, onOpenInstall }: GameProf
             </Row>
           </Button>
 
-          <Button variant="outline" onClick={() => setDetailsOpen(true)}>
-            <Row gap={8} align="center">
-              <SlidersHorizontal size={14} color={theme.colors.fg} />
-              {t("buttons.profileSettings")}
-            </Row>
-          </Button>
+          <Tooltip content={t("settings.profileSettingsTitle")} side="top">
+            <Button variant="secondary" size="icon" onClick={() => setDetailsOpen(true)}>
+              <Wrench size={15} color={theme.colors.fg} />
+            </Button>
+          </Tooltip>
         </Row>
       </Column>
 
