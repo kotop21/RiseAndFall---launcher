@@ -264,13 +264,19 @@ export function App({ initialConfig, isFirstLaunch = false }: AppProps) {
                   />
                 </View>
 
-                <View id="main" transition="fade" style={{ width: "100%", height: "100%" }}>
+                <View
+                  id="main"
+                  transition="fade"
+                  keepMounted
+                  style={{ width: "100%", height: "100%" }}
+                >
                   <MainView config={config} onChangeConfig={handleUpdateConfig} />
                 </View>
 
                 <View
                   id="settings"
                   transition="slide-left"
+                  keepMounted
                   style={{ width: "100%", height: "100%" }}
                 >
                   <SettingsView

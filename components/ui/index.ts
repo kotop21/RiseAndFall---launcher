@@ -88,7 +88,10 @@ export {
   type TypographyProps,
 } from "./elements/typography";
 export {
+  type SetViewOptions,
+  useIsViewActive,
   useViews,
+  useViewVisibility,
   View,
   type ViewProps,
   Views,

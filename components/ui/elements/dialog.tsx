@@ -6,12 +6,21 @@ import {
   DialogPortal,
   Dialog as GpuixDialog,
 } from "@gpuix/react/dialog";
-import { createContext, type ReactNode, useCallback, useContext, useId } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+} from "react";
 import { X } from "@/icon";
 import { isLowSpecMode, safeMotion as motion } from "../motion-compat";
 import { theme } from "../theme";
 import { Button } from "./button";
 import { isToastActive } from "./toast";
+import { useViewVisibility } from "./view";
 
 /**
  * Kept as a lightweight passthrough for backwards compatibility.
@@ -41,6 +50,8 @@ export interface DialogProps {
   isOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   onClose?: () => void;
+  /** Called when a parent view requests forced dismissal (e.g. `dismissDialogs: true`). */
+  onForceClose?: () => void;
   children?: ReactNode;
   closeOnOutsideClick?: boolean;
   width?: number | string;
@@ -267,6 +278,7 @@ export function Dialog({
   isOpen,
   onOpenChange,
   onClose,
+  onForceClose,
   children,
   closeOnOutsideClick = true,
   width = 520,
@@ -276,6 +288,7 @@ export function Dialog({
   style = {},
 }: DialogProps) {
   const isVisible = open !== undefined ? open : (isOpen ?? false);
+  const { isActive: isViewActive, registerOpenDialog, dismissVersion } = useViewVisibility();
   const id = useId();
   const lowSpec = isLowSpecMode();
 
@@ -283,6 +296,25 @@ export function Dialog({
     onOpenChange?.(false);
     onClose?.();
   }, [onOpenChange, onClose]);
+
+  useEffect(() => {
+    if (!isVisible) return;
+    return registerOpenDialog(id);
+  }, [isVisible, id, registerOpenDialog]);
+
+  const lastDismissVersionRef = useRef(dismissVersion);
+  useEffect(() => {
+    if (dismissVersion !== lastDismissVersionRef.current) {
+      lastDismissVersionRef.current = dismissVersion;
+      if (isVisible) {
+        if (onForceClose) {
+          onForceClose();
+        } else {
+          handleClose();
+        }
+      }
+    }
+  }, [dismissVersion, isVisible, onForceClose, handleClose]);
 
   const handleOutsidePress = useCallback(() => {
     if (isToastActive()) {
@@ -292,6 +324,10 @@ export function Dialog({
       handleClose();
     }
   }, [closeOnOutsideClick, handleClose]);
+
+  if (!isViewActive) {
+    return null;
+  }
 
   const transitionConfig = lowSpec
     ? { duration: 0 }

@@ -206,14 +206,8 @@ export function ProfileDetailsDialog({
     }
   };
 
-  const handleReinstall = async () => {
+  const handleReinstall = () => {
     if (isSlotActionDisabled) return;
-    if (hasChanges) {
-      const saved = await handleSave();
-      if (!saved) return;
-    } else {
-      onOpenChange(false);
-    }
     onOpenInstall?.(draftPath);
   };
 
@@ -308,6 +302,10 @@ export function ProfileDetailsDialog({
       <Dialog
         open={open}
         onOpenChange={handleDialogOpenChange}
+        onForceClose={() => {
+          handleReset();
+          onOpenChange(false);
+        }}
         width={540}
         minWidth={380}
         maxWidth={640}
