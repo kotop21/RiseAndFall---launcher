@@ -7,6 +7,7 @@ import { initLogger, logger } from "@/lib/logger";
 import { installationManager } from "@/lib/manager/install";
 import { launcherTracker } from "@/lib/process/launcher-tracker";
 import { setupAdaptiveRenderer } from "@/lib/render/frame-loop";
+import { ensureLaunchedByBootstrapper } from "@/lib/updater";
 import { getLauncherVersion } from "@/lib/utils/version";
 import { App } from "./app/App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -14,6 +15,10 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 initLogger(getLauncherVersion());
 
 async function main() {
+  if (!ensureLaunchedByBootstrapper()) {
+    return;
+  }
+
   const devArgs = getDevArgs();
   const [{ config, isFirstLaunch }] = await Promise.all([initConfig(), initDevRuntime()]);
   discordRpc.init(config.discordRpc);

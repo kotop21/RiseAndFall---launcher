@@ -64,14 +64,14 @@ def ensure_docker():
         log_error("Docker daemon is not running.")
         sys.exit(1)
 
-def ensure_native_addon(dist_dir):
-    os.makedirs(dist_dir, exist_ok=True)
-    target_node = os.path.join(dist_dir, "gpuix-native.win32-x64-msvc.node")
+def ensure_native_addon(app_dir):
+    os.makedirs(app_dir, exist_ok=True)
+    target_node = os.path.join(app_dir, "gpuix-native.win32-x64-msvc.node")
 
     npm_pkg_node = os.path.join("node_modules", "@gpuix", "native-win32-x64-msvc", "gpuix-native.win32-x64-msvc.node")
     if os.path.exists(npm_pkg_node):
         shutil.copyfile(npm_pkg_node, target_node)
-        log_info("Copied gpuix-native.win32-x64-msvc.node from node_modules.")
+        log_info("Copied gpuix-native.win32-x64-msvc.node to dist/app/.")
         return
 
     if os.path.exists(target_node) and os.path.getsize(target_node) > 1024 * 1024:
@@ -89,29 +89,89 @@ def ensure_native_addon(dist_dir):
 
     tarball_url = f"https://registry.npmjs.org/@gpuix/native-win32-x64-msvc/-/native-win32-x64-msvc-{version}.tgz"
     log_info(f"Downloading Windows native addon from {tarball_url}...")
-    tmp_tar = os.path.join(dist_dir, "addon.tgz")
+    tmp_tar = os.path.join(app_dir, "addon.tgz")
     urllib.request.urlretrieve(tarball_url, tmp_tar)
 
     with tarfile.open(tmp_tar, "r:gz") as tar:
         for member in tar.getmembers():
             if member.name.endswith(".node"):
                 member.name = os.path.basename(member.name)
-                tar.extract(member, path=dist_dir)
+                tar.extract(member, path=app_dir)
                 break
 
     if os.path.exists(tmp_tar):
         os.remove(tmp_tar)
     log_info("Windows native addon prepared successfully.")
 
+def build_go_binaries(root_dir, dist_dir, app_dir, version):
+    if shutil.which("go") is None:
+        log_warn("Go is not installed; skipping raf-launcher.exe (bootstrapper) and raf-settings.exe builds.")
+        return
+
+    api_url = (
+        os.environ.get("PROD_API_URL", "").strip()
+        or os.environ.get("API_URL", "").strip()
+        or "https://raf-game.com"
+    ).rstrip("/")
+
+    updater_dir = os.path.join(root_dir, "packages", "raf-updater")
+    if os.path.isdir(updater_dir):
+        log_info("Building Go bootstrapper/updater (dist/raf-launcher.exe)...")
+        env = os.environ.copy()
+        syso_path = os.path.join(updater_dir, "rsrc_windows_amd64.syso")
+        ico_path = os.path.join(root_dir, "assets", "icon.ico")
+        subprocess.run(
+            ["go", "run", "./cmd/genicon", "-ico", ico_path, "-out", syso_path],
+            cwd=updater_dir,
+            check=True,
+        )
+        env["CGO_ENABLED"] = "0"
+        env["GOOS"] = "windows"
+        env["GOARCH"] = "amd64"
+        ldflags = f"-s -w -H=windowsgui -X main.builtVersion={version} -X main.defaultAPIURL={api_url}"
+        subprocess.run(
+            ["go", "build", f"-ldflags={ldflags}", "-o", os.path.join(dist_dir, "raf-launcher.exe"), "."],
+            cwd=updater_dir,
+            env=env,
+            check=True,
+        )
+
+    settings_dir = os.path.join(root_dir, "packages", "raf-settings")
+    if os.path.isdir(settings_dir):
+        log_info("Building Go settings CLI (dist/app/bin/raf-settings.exe)...")
+        bin_dir = os.path.join(app_dir, "bin")
+        os.makedirs(bin_dir, exist_ok=True)
+        env = os.environ.copy()
+        env["CGO_ENABLED"] = "0"
+        env["GOOS"] = "windows"
+        env["GOARCH"] = "amd64"
+        subprocess.run(
+            ["go", "build", "-ldflags=-s -w", "-o", os.path.join(bin_dir, "raf-settings.exe"), "."],
+            cwd=settings_dir,
+            env=env,
+            check=True,
+        )
+
 def main():
     ensure_docker()
     root_dir = os.path.abspath(os.path.dirname(__file__))
     dist_dir = os.path.join(root_dir, "dist")
+    app_dir = os.path.join(dist_dir, "app")
     build_dir = os.path.join(dist_dir, "build")
     os.makedirs(dist_dir, exist_ok=True)
+    os.makedirs(app_dir, exist_ok=True)
     os.makedirs(build_dir, exist_ok=True)
 
-    ensure_native_addon(dist_dir)
+    ensure_native_addon(app_dir)
+
+    version = "0.0.0"
+    try:
+        with open(os.path.join(root_dir, "package.json"), "r", encoding="utf-8") as f:
+            version = json.load(f).get("version", "0.0.0")
+    except Exception:
+        pass
+
+    build_go_binaries(root_dir, dist_dir, app_dir, version)
 
     is_release = os.environ.get("RELEASE", "0") in ("1", "true", "TRUE")
     deno_extra_flags = "--no-terminal" if is_release else ""
@@ -142,7 +202,7 @@ def main():
     if os.path.exists(build_dir):
         shutil.rmtree(build_dir)
 
-    log_success("Build complete: dist/raf-launcher.exe + dist/gpuix-native.win32-x64-msvc.node")
+    log_success("Build complete: dist/raf-launcher.exe + dist/app/raf-core.exe + dist/app/gpuix-native.win32-x64-msvc.node")
 
 if __name__ == "__main__":
     main()

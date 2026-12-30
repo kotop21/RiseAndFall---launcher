@@ -31,7 +31,7 @@ RUN mkdir -p /out && \
       --engine v8 \
       --icon assets/icon.ico \
       $DENO_FLAGS \
-      --output /out/raf-launcher.exe \
+      --output /out/raf-core.exe \
       bundle.js
 
-CMD ["sh", "-c", "cp /out/raf-launcher.exe /dist/raf-launcher.exe"]
+CMD ["sh", "-c", "mkdir -p /dist/app && cp /out/raf-core.exe /dist/app/raf-core.exe"]

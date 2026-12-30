@@ -20,6 +20,7 @@ hermes-node/
 # Native binaries
 *.node
 *.exe
+*.syso
 *.dll
 *.so
 *.dylib

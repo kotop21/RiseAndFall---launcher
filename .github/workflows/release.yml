@@ -47,11 +47,31 @@ jobs:
           go test -v ./...
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o raf-settings.exe .
 
+      - name: Test & Build Go Bootstrapper/Updater
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          PROD_API_URL: ${{ secrets.PROD_API_URL }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          API_BASE="${PROD_API_URL:-${API_URL:-https://raf-game.com}}"
+          API_BASE="${API_BASE%/}"
+          cd packages/raf-updater
+          go test -v ./...
+          go run ./cmd/genicon -ico ../../assets/icon.ico -out rsrc_windows_amd64.syso
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -H=windowsgui -X main.builtVersion=${VERSION} -X main.defaultAPIURL=${API_BASE}" -o raf-launcher.exe .
+
       - name: Upload CLI Bin
         uses: actions/upload-artifact@v4
         with:
           name: internal-cli-bin-release
           path: packages/raf-settings/raf-settings.exe
+          retention-days: 1
+
+      - name: Upload Updater Bin
+        uses: actions/upload-artifact@v4
+        with:
+          name: internal-updater-bin-release
+          path: packages/raf-updater/raf-launcher.exe
           retention-days: 1
 
   build-release:
@@ -82,7 +102,13 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: internal-cli-bin-release
-          path: dist/bin
+          path: dist/app/bin
+
+      - name: Download Updater Bin
+        uses: actions/download-artifact@v4
+        with:
+          name: internal-updater-bin-release
+          path: dist
 
       - name: Bundle & Compile Windows Executable
         shell: bash
@@ -90,7 +116,7 @@ jobs:
           API_URL: ${{ secrets.API_URL }}
           PROD_API_URL: ${{ secrets.PROD_API_URL }}
         run: |
-          mkdir -p dist/build
+          mkdir -p dist/build dist/app
           bun run scripts/clean-json.js
           bun run scripts/generate-version.js
           bun run scripts/build-bundle.js --mode=prod
@@ -104,13 +130,13 @@ jobs:
             --target x86_64-pc-windows-msvc \
             --engine v8 \
             --icon assets/icon.ico \
-            --output dist/raf-launcher.exe \
+            --output dist/app/raf-core.exe \
             dist/build/index.js
 
-          cp node_modules/@gpuix/native-win32-x64-msvc/gpuix-native.win32-x64-msvc.node dist/
+          cp node_modules/@gpuix/native-win32-x64-msvc/gpuix-native.win32-x64-msvc.node dist/app/
 
           RELEASE_VERSION=$(node -p "require('./package.json').version")
-          powershell -Command "Compress-Archive -Path dist/raf-launcher.exe, dist/gpuix-native.win32-x64-msvc.node, dist/bin -DestinationPath dist/RiseAndFall-Launcher_Portable_v${RELEASE_VERSION}.zip -Force"
+          powershell -Command "Compress-Archive -Path dist/raf-launcher.exe, dist/app -DestinationPath dist/RiseAndFall-Launcher_Portable_v${RELEASE_VERSION}.zip -Force"
 
       - name: Build Windows Installer (Inno Setup)
         shell: pwsh

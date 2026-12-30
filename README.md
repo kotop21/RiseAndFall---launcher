@@ -44,7 +44,7 @@ Not affiliated with, endorsed by, or connected to Midway Games, Stainless Steel 
 ## ⚡ Core Features
 
 - 🚀 **GPU-Accelerated Native GUI:** Built upon `@gpuix/react` and Bun, compiled to a compact standalone Windows executable using the Deno v8 engine with zero runtime overhead and rapid startup.
-- 🎮 **Automated Game Installer & DirectX Setup:** Single-click streaming installation with chunk verification, automated archive extraction, and integrated **dgVoodoo2** DirectX wrapper for smooth rendering on modern GPUs.
+- 🎮 **Automated Game Installer:** Single-click streaming installation with chunk verification and automated archive extraction.
 - 🛠️ **Native Go Settings Engine (`raf-settings.exe`):** High-speed companion CLI built in Go 1.23 that interfaces directly with the Windows Registry (`HKCU\Software\Midway Home Entertainment\Rise and Fall`) for automated sanitization, export, and import of game configurations.
 - 🧩 **Multi-Profile Management & Playtime Tracking:** 5 isolated profile slots allowing instant switching of resolution, launch arguments, and mods, paired with persistent playtime tracking and session history.
 - 🔄 **Non-Intrusive Self-Updater:** Background release polling via GitHub Releases API, unobtrusive toast notifications on new updates, and atomic binary replacement without interrupting gameplay.
