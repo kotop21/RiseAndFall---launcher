@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+
 import { fetchManifest, type ManifestResponse } from "@/lib/api";
 import type { LauncherConfig } from "@/lib/config/types";
 import { createLauncherError, type LauncherAppError, normalizeError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { invalidateGameStatusCache } from "@/lib/utils/game-status";
-import { type InstallProgress, type InstallStatus, installGamePackage } from "./install";
+
+import { installGamePackage, type InstallProgress, type InstallStatus } from "./install";
 import { ensureInstallDir } from "./install-path";
 
 export interface InstallationState {

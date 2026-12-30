@@ -1,20 +1,17 @@
 import type { StyleDesc } from "@gpuix/react";
 import { AnimatePresence } from "@gpuix/react";
 import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from "react";
+
 import { safeMotion as motion } from "@/components/ui/motion-compat";
 import { AlertTriangle, CircleCheck, Info, X, XCircle } from "@/icon";
+
 import { theme } from "../theme";
 import { Button } from "./button";
 
 export type ToastType = "info" | "error" | "warn" | "success";
 
 export type ToastPosition =
-  | "top-center"
-  | "top-left"
-  | "top-right"
-  | "bottom-center"
-  | "bottom-left"
-  | "bottom-right";
+  "top-center" | "top-left" | "top-right" | "bottom-center" | "bottom-left" | "bottom-right";
 
 export interface ToastItem {
   id: string;

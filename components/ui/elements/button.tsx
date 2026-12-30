@@ -1,7 +1,9 @@
 import type { EventPayload, StyleDesc } from "@gpuix/react";
 import { buttonProps as gpuixButtonProps } from "@gpuix/react/button";
 import type { ReactNode } from "react";
+
 import { useFeatureBadge } from "@/lib/features";
+
 import { isLowSpecMode } from "../motion-compat";
 import { theme } from "../theme";
 import { FeatureDot } from "./feature-dot";

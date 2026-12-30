@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
+
 import { pack, unpack } from "msgpackr";
+
 import { getConfigPath } from "@/lib/config/dir";
 import { DEFAULT_CONFIG, isForceWelcome } from "@/lib/config/init";
 import {
-  CURRENT_CONFIG_VERSION,
   createDefaultProfiles,
+  CURRENT_CONFIG_VERSION,
   DEFAULT_GAME_ARG,
   migrateConfig,
 } from "@/lib/config/migrate";

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import en from "@/lang/en.json";
 import ru from "@/lang/ru.json";
 import ua from "@/lang/ua.json";

@@ -161,7 +161,7 @@ export async function fetchLauncherInfo(
       url: data.url.trim(),
       name: data.name ? data.name.trim() : `RiseAndFall-Launcher-${data.tag.trim()}-${type}.zip`,
       tag: data.tag.trim(),
-      type: (data.type ? data.type.trim() : type) as "portable" | "setup" | string,
+      type: data.type ? data.type.trim() : type,
     };
   } catch (err: unknown) {
     if (signal?.aborted) {

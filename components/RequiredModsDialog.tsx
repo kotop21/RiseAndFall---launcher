@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import { RefreshCw } from "@/icon";
 import { fetchManifest, type ManifestPackage, type ManifestResponse } from "@/lib/api";
 import { formatErrorToast } from "@/lib/errors";
@@ -298,7 +299,7 @@ export function RequiredModsWatcher({ gameDir = "", activeView }: RequiredModsWa
       await runModsSyncQueue(cleanDir, pendingMods, 0);
     };
 
-    checkRequiredModsSilently();
+    void checkRequiredModsSilently();
 
     return () => {
       cancelled = true;

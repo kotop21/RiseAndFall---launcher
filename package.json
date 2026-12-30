@@ -6,25 +6,22 @@
   "version": "2.2.0",
   "scripts": {
     "dev": "bun --watch index.tsx",
-    "typecheck": "tsc --noEmit",
-    "check": "biome check .",
-    "fix": "biome check --write --unsafe .",
-    "lint": "bun run typecheck && bun run check",
+    "typecheck": "bun check --no-script",
+    "fmt": "bun fmt --no-script",
+    "fmt:check": "bun fmt --no-script --check",
+    "lint:code": "bun lint --no-script --type-aware",
+    "lint": "bun check --no-script && bun lint --no-script --type-aware && bun fmt --no-script --check",
+    "fix": "bun lint --no-script --type-aware --fix && bun fmt --no-script",
     "test": "bun test",
-    "prebuild": "bun run lint && bun run test",
+    "prebuild": "bun run lint && bun test",
     "precommit": "bun run lint",
     "build": "python3 build.py"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15",
     "@gpuix/native-win32-x64-msvc": "^0.11.0",
     "@types/bun": "latest",
     "@types/react": "^19.0.0",
-    "esbuild": "^0.28.2",
     "lucide-static": "^1.45.0"
-  },
-  "peerDependencies": {
-    "typescript": "^7.0.2"
   },
   "dependencies": {
     "@gpuix/native": "^0.11.0",

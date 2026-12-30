@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+
 import { Download, RefreshCw, Trash2 } from "@/icon";
 import { fetchManifest, type ManifestPackage } from "@/lib/api";
 import { useTranslation } from "@/lib/lang";
@@ -119,7 +120,7 @@ export function ModsDialog({ open, onOpenChange, gameDir = "" }: ModsDialogProps
       }
     };
 
-    initMods();
+    void initMods();
 
     return () => {
       isMounted = false;

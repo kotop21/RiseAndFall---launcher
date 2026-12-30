@@ -1,5 +1,6 @@
 import type { StyleDesc } from "@gpuix/react";
 import { useEffect, useRef, useState } from "react";
+
 import { isLowSpecMode } from "../motion-compat";
 import { theme } from "../theme";
 

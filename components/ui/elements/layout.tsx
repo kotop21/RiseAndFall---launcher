@@ -1,6 +1,8 @@
 import type { StyleDesc } from "@gpuix/react";
 import type { ReactNode } from "react";
+
 import { useFeatureBadge } from "@/lib/features";
+
 import { theme } from "../theme";
 import { useTooltipTrigger } from "./tooltip";
 

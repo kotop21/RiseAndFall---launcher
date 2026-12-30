@@ -1,5 +1,7 @@
 import { join } from "node:path";
+
 import { useState } from "react";
+
 import { Calendar, Clock, Layers, Play, Settings, Timer, Users } from "@/icon";
 import { useOnlineTracker } from "@/lib/api/online";
 import { recordGameSession } from "@/lib/config/session";
@@ -21,15 +23,16 @@ import { isWindows } from "@/lib/utils/os";
 import {
   Button,
   Column,
+  Header as UiHeader,
   Muted,
   P,
   Progress,
   Row,
-  Tooltip,
   theme,
-  Header as UiHeader,
+  Tooltip,
   useToast,
 } from "@/ui";
+
 import { DownloadGameButton } from "./DownloadGameButton";
 import { ModsDialog } from "./ModsDialog";
 

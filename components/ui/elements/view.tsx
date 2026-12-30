@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+
 import { safeMotion as motion } from "@/components/ui/motion-compat";
 import { logger } from "@/lib/logger";
 
@@ -57,12 +58,7 @@ export function useIsViewActive(): boolean {
 }
 
 export type ViewTransition =
-  | "slide-down"
-  | "slide-up"
-  | "slide-left"
-  | "slide-right"
-  | "fade"
-  | "none";
+  "slide-down" | "slide-up" | "slide-left" | "slide-right" | "fade" | "none";
 
 interface ViewContextType {
   activeView: string;

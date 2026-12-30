@@ -1,4 +1,5 @@
 import type { StyleDesc } from "@gpuix/react";
+
 import { safeMotion as motion } from "../motion-compat";
 import { theme } from "../theme";
 import { useTooltipTrigger } from "./tooltip";

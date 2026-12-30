@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
 import { readFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
+
 import { unpack } from "msgpackr";
+
 import {
   downloadFromMirrors,
   fetchManifest,
@@ -23,6 +25,7 @@ import { extractZip } from "@/lib/explorer/extract";
 import { getCurrentLanguage, getTranslation } from "@/lib/lang";
 import { logger } from "@/lib/logger";
 import { setBackgroundActivity } from "@/lib/render/background-activity";
+
 import { recordInstalledFiles, scanFileStats } from "./install-manifest";
 import { ensureInstallDir } from "./install-path";
 import { recordInstalledMod } from "./mods-storage";

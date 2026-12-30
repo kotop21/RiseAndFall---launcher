@@ -17,7 +17,7 @@ export function SettingsIntegrations({ config, onChangeConfig }: SettingsIntegra
   const handleToggleDiscord = (checked: boolean) => {
     logger.info("discord-rpc", checked ? "enabled" : "disabled");
     discordRpc.setEnabled(checked);
-    onChangeConfig({
+    void onChangeConfig({
       ...config,
       discordRpc: checked,
     });
@@ -31,7 +31,7 @@ export function SettingsIntegrations({ config, onChangeConfig }: SettingsIntegra
   const handleToggleLowPerf = (checked: boolean) => {
     logger.info("settings", `low-performance mode: ${checked ? "on" : "off"}`);
     setLowSpecMode(checked);
-    onChangeConfig({
+    void onChangeConfig({
       ...config,
       lowPerformanceMode: checked,
     });

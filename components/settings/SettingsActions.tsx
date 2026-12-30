@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+
 import { Download, Upload, Wrench } from "@/icon";
 import { createLauncherError, formatErrorToast } from "@/lib/errors";
 import { useTranslation } from "@/lib/lang";
@@ -6,7 +7,7 @@ import { logger } from "@/lib/logger";
 import { exportGameSettings, importGameSettings } from "@/lib/settings-cli";
 import { useGameStatus } from "@/lib/utils/game-status";
 import { isWindows } from "@/lib/utils/os";
-import { Button, Column, Label, Row, Tooltip, theme, useFileDialog, useToast } from "@/ui";
+import { Button, Column, Label, Row, theme, Tooltip, useFileDialog, useToast } from "@/ui";
 
 interface SettingsActionsProps {
   gameDir?: string;

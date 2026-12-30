@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+
 import { NavigationRoot, SegmentedNav } from "@/components/ui/elements/navigation";
 import { isLowSpecMode, safeMotion as motion } from "@/components/ui/motion-compat";
 import { AlertTriangle, CheckCircle, Download, Folder, RefreshCw } from "@/icon";
@@ -205,7 +206,7 @@ export function GameInstaller({
       if (resetConfirmTimer.current) clearTimeout(resetConfirmTimer.current);
       setConfirmReinstall(false);
     }
-    triggerInstallation();
+    void triggerInstallation();
   };
 
   const handleAbort = () => {

@@ -8,7 +8,9 @@ import {
   useRef,
   useState,
 } from "react";
+
 import { getDevArgs } from "@/lib/dev/cli";
+
 import { ALL_CURRENT_FEATURE_IDS } from "./generated-features";
 import { type FeatureDevOverrides, isBadgeUnseen } from "./logic";
 
@@ -87,7 +89,7 @@ export function FeatureBadgeProvider({
 
       const next: string[] = [...seenSetRef.current];
       setLocalSeen(next);
-      onSeenChange?.(next);
+      void onSeenChange?.(next);
     },
     [devUnreadSet, onSeenChange],
   );

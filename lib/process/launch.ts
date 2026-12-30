@@ -1,9 +1,11 @@
 import { spawn } from "node:child_process";
 import { access } from "node:fs/promises";
 import { dirname } from "node:path";
+
 import { createLauncherError, type LauncherAppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { isWindows } from "@/lib/utils/os";
+
 import { type ProcessDaemonResult, watchProcessDaemon } from "./daemon";
 
 export interface LaunchExeOptions {

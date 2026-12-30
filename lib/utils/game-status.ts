@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import { hasSettingsCli } from "@/lib/settings-cli";
+
 import { hasRiseAndFallExe } from "./game-files";
 
 export interface GameStatus {
@@ -91,16 +93,16 @@ export function useGameStatus(gameDir?: string | null): GameStatus {
 
   useEffect(() => {
     isMountedRef.current = true;
-    recheck(false);
+    void recheck(false);
 
     const onGlobalChange = () => {
-      recheck(false);
+      void recheck(false);
     };
     globalListeners.add(onGlobalChange);
 
     // Автоматическая проверка при возвращении фокуса в окно лаунчера
     const onFocus = () => {
-      recheck(true);
+      void recheck(true);
     };
 
     if (typeof window !== "undefined") {
@@ -109,7 +111,7 @@ export function useGameStatus(gameDir?: string | null): GameStatus {
 
     // Фоновая проверка раз в 15 секунд при открытом окне
     const interval = setInterval(() => {
-      recheck(false);
+      void recheck(false);
     }, 15000);
 
     return () => {

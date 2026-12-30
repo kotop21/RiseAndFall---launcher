@@ -1,4 +1,5 @@
 import { useState } from "react";
+
 import { ProfileSwitcher } from "@/components/ProfileSwitcher";
 import { ProfileDetailsDialog } from "@/components/settings/ProfileDetailsDialog";
 import { Calendar, Tag, Wrench } from "@/icon";
@@ -7,7 +8,7 @@ import type { LauncherConfig } from "@/lib/config/types";
 import { useTranslation } from "@/lib/lang";
 import { logger } from "@/lib/logger";
 import { getLauncherVersion } from "@/lib/utils/version";
-import { Badge, Button, Column, H1, Muted, Row, Tooltip, theme } from "@/ui";
+import { Badge, Button, Column, H1, Muted, Row, theme, Tooltip } from "@/ui";
 
 const QUOTES = [
   "«Command from above. Conquer on foot.»",

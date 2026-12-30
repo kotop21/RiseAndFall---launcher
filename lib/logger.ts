@@ -1,6 +1,8 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
+
 import { getDevArgs } from "@/lib/dev/cli";
+
 import { getConfigPath } from "./config/dir";
 
 let logFilePath: string | null = null;
@@ -93,7 +95,7 @@ function formatArg(arg: unknown): string {
     try {
       return JSON.stringify(arg);
     } catch {
-      return String(arg);
+      return "[Unserializable Object]";
     }
   }
   return String(arg);

@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
 import { platform } from "node:os";
+
 import { logger } from "@/lib/logger";
 
 export type SupportedLang = "en" | "ru" | "ua";

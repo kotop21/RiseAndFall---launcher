@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+
 import { logger } from "@/lib/logger";
+
 import { API_ROUTES, type OnlineResponse } from "./client";
 
 const HEARTBEAT_INTERVAL_MS = 45 * 1000;
@@ -107,14 +109,16 @@ export async function sendHeartbeat(): Promise<boolean> {
 function scheduleNext(delayMs: number) {
   if (!isStarted) return;
   if (timerId) clearTimeout(timerId);
-  timerId = setTimeout(async () => {
-    try {
-      const success = await sendHeartbeat();
-      scheduleNext(success ? HEARTBEAT_INTERVAL_MS : RETRY_INTERVAL_MS);
-    } catch (err) {
-      logger.error("online", "scheduler error:", err);
-      scheduleNext(RETRY_INTERVAL_MS);
-    }
+  timerId = setTimeout(() => {
+    void (async () => {
+      try {
+        const success = await sendHeartbeat();
+        scheduleNext(success ? HEARTBEAT_INTERVAL_MS : RETRY_INTERVAL_MS);
+      } catch (err) {
+        logger.error("online", "scheduler error:", err);
+        scheduleNext(RETRY_INTERVAL_MS);
+      }
+    })();
   }, delayMs);
 }
 

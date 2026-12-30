@@ -1,11 +1,5 @@
 export type UpdatePhase =
-  | "idle"
-  | "checking"
-  | "downloading"
-  | "extracting"
-  | "applying"
-  | "completed"
-  | "error";
+  "idle" | "checking" | "downloading" | "extracting" | "applying" | "completed" | "error";
 
 export interface UpdateProgress {
   phase: UpdatePhase;

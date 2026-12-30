@@ -64,7 +64,7 @@ Make your changes following the architectural patterns of the repository:
 Before committing, you **must** verify that all TypeScript types and unit tests pass:
 
 ```bash
-# Runs tsc --noEmit && bun test
+# Runs bun check && bun test
 bun run prebuild
 ```
 

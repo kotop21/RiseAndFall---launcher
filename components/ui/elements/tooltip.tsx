@@ -13,7 +13,9 @@ import {
   useRef,
   useState,
 } from "react";
+
 import { isLowSpecMode, safeMotion as motion } from "@/components/ui/motion-compat";
+
 import { theme } from "../theme";
 
 interface TooltipHoverContextValue {
@@ -93,14 +95,7 @@ function composeMouseHandlers(
 }
 
 export type TooltipSide =
-  | "top"
-  | "bottom"
-  | "left"
-  | "right"
-  | "top-start"
-  | "top-end"
-  | "bottom-start"
-  | "bottom-end";
+  "top" | "bottom" | "left" | "right" | "top-start" | "top-end" | "bottom-start" | "bottom-end";
 
 const TOOLTIP_ANIMATION_DURATION = 0.095;
 const TOOLTIP_SLIDE_OFFSET = 4;

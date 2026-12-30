@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, rm, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
+
 import {
   downloadFromMirrors,
   isPackageCompatibleWithLauncher,
@@ -11,6 +12,7 @@ import { createLauncherError, type LauncherAppError, normalizeError } from "@/li
 import { extractZip } from "@/lib/explorer/extract";
 import { logger } from "@/lib/logger";
 import { calculateFileSha256 } from "@/lib/utils/hash";
+
 import { backupGameFiles, hasBackupFile } from "./backups";
 import { recordInstalledFiles, scanFileStats } from "./install-manifest";
 import {

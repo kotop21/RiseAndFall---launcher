@@ -1,4 +1,5 @@
-import { createRenderer, type EventPayload, type GpuixRenderer } from "@gpuix/react";
+import { createRenderer, type EventPayload } from "@gpuix/react";
+
 import { setLowSpecMode } from "@/components/ui/motion-compat";
 import { getDevArgs } from "@/lib/dev/cli";
 import { logger } from "@/lib/logger";
@@ -48,14 +49,14 @@ export function setupAdaptiveRenderer(windowOptions: {
     wakeUp();
   };
 
-  const renderer = createRenderer(handleEvent) as GpuixRenderer;
+  const renderer = createRenderer(handleEvent);
   renderer.init(windowOptions);
 
   const devArgs = getDevArgs();
   const isLowSpec = Boolean(
     windowOptions.lowSpecMode ||
-      process.env.RAF_LOW_SPEC === "1" ||
-      (devArgs.isDev && devArgs.lowSpec),
+    process.env.RAF_LOW_SPEC === "1" ||
+    (devArgs.isDev && devArgs.lowSpec),
   );
 
   if (isLowSpec) {

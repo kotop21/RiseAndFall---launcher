@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readdir, rmdir, unlink } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
+
 import { logger } from "@/lib/logger";
+
 import { ensureLauncherDir, getLauncherFilePath, LAUNCHER_DIR_NAME } from "./launcher-storage";
 
 export const BACKUPS_DIR_NAME = "backups";

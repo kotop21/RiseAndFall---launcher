@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+
 import { ExternalLink } from "@/icon";
 import { openBrowser } from "@/lib/browser/open";
 import { formatErrorToast } from "@/lib/errors";
@@ -118,7 +119,7 @@ export function UpdateList() {
 
   const handleOpenRelease = async (url: string) => {
     try {
-      if (!(await openBrowser(url))) {
+      if (!openBrowser(url)) {
         toast({
           description: t("errors.BROWSER_FAILED.description"),
           type: "error",

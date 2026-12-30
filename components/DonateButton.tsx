@@ -1,9 +1,10 @@
 import type { StyleDesc } from "@gpuix/react";
+
 import { Heart } from "@/icon";
 import { openBrowser } from "@/lib/browser/open";
 import { formatErrorToast } from "@/lib/errors";
 import { useTranslation } from "@/lib/lang";
-import { Button, Row, Tooltip, theme, useToast } from "@/ui";
+import { Button, Row, theme, Tooltip, useToast } from "@/ui";
 
 const DONATE_URL = "https://ko-fi.com/kotop21#";
 

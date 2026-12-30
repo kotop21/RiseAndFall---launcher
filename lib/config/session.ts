@@ -1,4 +1,5 @@
 import { logger } from "@/lib/logger";
+
 import { initConfig } from "./init";
 import { saveConfig } from "./save";
 import type { LauncherConfig } from "./types";

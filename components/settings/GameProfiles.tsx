@@ -1,4 +1,5 @@
 import { useState } from "react";
+
 import { ProfileSwitcher } from "@/components/ProfileSwitcher";
 import { Folder, Layers, Wrench } from "@/icon";
 import { getActiveProfileMeta, switchActiveProfile, updateProfileInConfig } from "@/lib/config";
@@ -14,11 +15,12 @@ import {
   Label,
   Muted,
   Row,
-  Tooltip,
   theme,
+  Tooltip,
   useFileDialog,
   useToast,
 } from "@/ui";
+
 import { ProfileDetailsDialog } from "./ProfileDetailsDialog";
 
 export interface GameProfilesProps {
@@ -123,7 +125,7 @@ export function GameProfiles({ config, onChangeConfig, onOpenInstall }: GameProf
             <Input
               value={config.gameDir || ""}
               onChange={(val) => {
-                onChangeConfig(updateProfileInConfig(config, activeProfileId, { path: val }));
+                void onChangeConfig(updateProfileInConfig(config, activeProfileId, { path: val }));
               }}
               placeholder={t("settings.setPathFirst")}
             />

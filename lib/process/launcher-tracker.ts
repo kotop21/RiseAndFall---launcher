@@ -1,5 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
 import { pack, unpack } from "msgpackr";
+
 import { getConfigPath } from "@/lib/config/dir";
 import { initConfig } from "@/lib/config/init";
 import { saveConfig } from "@/lib/config/save";

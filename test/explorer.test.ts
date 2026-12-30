@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { exists, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
 import { cleanGameDirectory } from "@/lib/explorer/clean";
 import { createFile, ensureDirectory } from "@/lib/explorer/create";
 import { extractSingleZip, extractZip } from "@/lib/explorer/extract";
@@ -123,7 +124,9 @@ describe("Explorer: Archive Extraction", () => {
     const zipPath = join(tempDir, "test_archive.zip");
     await new Promise<void>((resolve, reject) => {
       const proc = spawn("zip", ["-r", "-j", zipPath, sourceDir]);
-      proc.on("close", (code) => (code === 0 ? resolve() : reject()));
+      proc.on("close", (code) =>
+        code === 0 ? resolve() : reject(new Error(`zip failed with code ${code}`)),
+      );
       proc.on("error", reject);
     });
 

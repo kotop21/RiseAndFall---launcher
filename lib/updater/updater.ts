@@ -1,11 +1,13 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+
 import { getLauncherDownloadUrl } from "@/lib/api";
 import { getDevArgs, isDevMode } from "@/lib/dev";
 import type { ReleaseItem } from "@/lib/github/types";
 import { logger } from "@/lib/logger";
 import { isWindows } from "@/lib/utils/os";
+
 import type { UpdateOptions, UpdateResult } from "./types";
 
 export { isDevMode };

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { BASELINE_2_0_0_BADGES } from "@/lib/features/baseline";
 import { ALL_CURRENT_FEATURE_IDS } from "@/lib/features/generated-features";
 import { getChildPrefix, isBadgeUnseen } from "@/lib/features/logic";

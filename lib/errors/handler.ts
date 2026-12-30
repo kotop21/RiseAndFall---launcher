@@ -1,4 +1,5 @@
 import { getCurrentLanguage, getTranslation } from "@/lib/lang";
+
 import { LauncherAppError, type LauncherErrorCode, type LauncherErrorDetails } from "./types";
 
 export function createLauncherError(

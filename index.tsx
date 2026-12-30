@@ -1,5 +1,6 @@
 import "./scripts/runtime-napi";
 import { render } from "@gpuix/react";
+
 import { initConfig } from "@/lib/config";
 import { getDevArgs, initDevRuntime } from "@/lib/dev";
 import { discordRpc } from "@/lib/discord-rpc";
@@ -9,6 +10,7 @@ import { launcherTracker } from "@/lib/process/launcher-tracker";
 import { setupAdaptiveRenderer } from "@/lib/render/frame-loop";
 import { ensureLaunchedByBootstrapper } from "@/lib/updater";
 import { getLauncherVersion } from "@/lib/utils/version";
+
 import { App } from "./app/App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 

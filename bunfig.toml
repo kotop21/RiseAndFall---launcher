@@ -1,0 +1,29 @@
+[fmt]
+printWidth = 100
+tabWidth = 2
+useTabs = false
+semi = true
+singleQuote = false
+trailingComma = "all"
+bracketSpacing = true
+arrowParens = "always"
+sortImports = true
+ignorePatterns = ["node_modules/", "dist/", "graphify-out/", "packages/"]
+
+[lint]
+typeAware = true
+ignorePatterns = ["node_modules/", "dist/", "graphify-out/", "packages/"]
+
+[lint.rules]
+"eqeqeq" = ["error", "always"]
+"no-var" = "error"
+"prefer-const" = "error"
+"no-unused-vars" = "error"
+"no-empty" = ["error", { "allowEmptyCatch" = true }]
+"@typescript-eslint/no-floating-promises" = "error"
+"@typescript-eslint/no-misused-promises" = "error"
+"@typescript-eslint/await-thenable" = "error"
+"@typescript-eslint/no-base-to-string" = "error"
+"@typescript-eslint/no-unnecessary-type-assertion" = "error"
+"@typescript-eslint/prefer-promise-reject-errors" = "error"
+"@typescript-eslint/no-explicit-any" = "warn"

@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
 import { connect, type Socket } from "node:net";
 import { join } from "node:path";
+
 import { logger } from "@/lib/logger";
+
 import type { DiscordActivity } from "./types";
 
 const CLIENT_ID = "1522886092452266075";

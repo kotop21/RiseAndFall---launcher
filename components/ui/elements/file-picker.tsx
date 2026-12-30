@@ -1,8 +1,10 @@
 import { spawn } from "node:child_process";
 import { access } from "node:fs/promises";
 import { join } from "node:path";
+
 import { useGpuix } from "@gpuix/react";
 import { type ReactNode, useCallback } from "react";
+
 import { logger } from "@/lib/logger";
 
 export interface FileDialogOptions {
@@ -457,5 +459,13 @@ export function FilePickerTrigger({
     }
   };
 
-  return <>{children({ pick: handlePick })}</>;
+  return (
+    <>
+      {children({
+        pick: () => {
+          void handlePick();
+        },
+      })}
+    </>
+  );
 }

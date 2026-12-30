@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { exists, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
 import {
   InstallationManager,
   installationManager,
@@ -194,7 +195,7 @@ describe("Installer: Complete End-to-End Mock Installation", () => {
       expect(downloadMsg).toBeDefined();
       expect(downloadMsg).toMatch(/\(\d+(\.\d+)? (MB\/s|KB\/s|B\/s|GB\/s)\)/);
     } finally {
-      server.stop(true);
+      await server.stop(true);
       if (prevApi) process.env.API_URL = prevApi;
       else delete process.env.API_URL;
 
@@ -263,7 +264,7 @@ describe("Installer: Complete End-to-End Mock Installation", () => {
       expect(workingMirrorCalls).toBe(1);
       expect(await exists(join(targetDir, "RiseAndFall.exe"))).toBe(true);
     } finally {
-      server.stop(true);
+      await server.stop(true);
       if (prevApi) process.env.API_URL = prevApi;
       else delete process.env.API_URL;
 
@@ -309,7 +310,7 @@ describe("Installer: Complete End-to-End Mock Installation", () => {
       expect(res.success).toBe(false);
       expect(["MIRRORS_UNAVAILABLE", "DOWNLOAD_FAILED"]).toContain(res.error?.code as string);
     } finally {
-      server.stop(true);
+      await server.stop(true);
       if (prevApi) process.env.API_URL = prevApi;
       else delete process.env.API_URL;
 
@@ -372,7 +373,7 @@ describe("Installation Manager: Background Singleton & State Management", () => 
       await p1;
       expect(manager.getState().isInstalling).toBe(false);
     } finally {
-      server.stop(true);
+      await server.stop(true);
       if (prevApi) process.env.API_URL = prevApi;
       else delete process.env.API_URL;
       await rm(targetDir, { recursive: true, force: true });
@@ -407,7 +408,7 @@ describe("Installation Manager: Background Singleton & State Management", () => 
       expect(res.success).toBe(false);
       expect(res.error?.code).toBe("INSTALL_CANCELLED");
     } finally {
-      server.stop(true);
+      await server.stop(true);
       if (prevApi) process.env.API_URL = prevApi;
       else delete process.env.API_URL;
       await rm(targetDir, { recursive: true, force: true });
@@ -468,7 +469,7 @@ describe("Installation Manager: Background Singleton & State Management", () => 
       expect(callbackTarget).toBe(targetDir);
     } finally {
       unsub();
-      server.stop(true);
+      await server.stop(true);
       if (prevApi) process.env.API_URL = prevApi;
       else delete process.env.API_URL;
       await rm(tempDir, { recursive: true, force: true });
@@ -526,7 +527,7 @@ describe("Installation Manager: Background Singleton & State Management", () => 
       expect(manager.getState().targetDir).toBe(expectedPath);
       expect(await exists(join(expectedPath, "RiseAndFall.exe"))).toBe(true);
     } finally {
-      server.stop(true);
+      await server.stop(true);
       if (prevApi) process.env.API_URL = prevApi;
       else delete process.env.API_URL;
       await rm(tempDir, { recursive: true, force: true });
@@ -587,7 +588,7 @@ describe("Installation Manager: Background Singleton & State Management", () => 
       expect(manifestRequests).toBe(2);
       expect(m3.packages.length).toBe(1);
     } finally {
-      server.stop(true);
+      await server.stop(true);
       if (prevApi) process.env.API_URL = prevApi;
       else delete process.env.API_URL;
     }
@@ -623,7 +624,7 @@ describe("Installation Manager: Background Singleton & State Management", () => 
       expect(m1).toBe(m2);
       expect(m2).toBe(m3);
     } finally {
-      server.stop(true);
+      await server.stop(true);
       if (prevApi) process.env.API_URL = prevApi;
       else delete process.env.API_URL;
     }
@@ -681,7 +682,7 @@ describe("Installation Manager: Background Singleton & State Management", () => 
 
       await installPromise;
     } finally {
-      server.stop(true);
+      await server.stop(true);
       if (prevApi) process.env.API_URL = prevApi;
       else delete process.env.API_URL;
       await rm(targetDir, { recursive: true, force: true });

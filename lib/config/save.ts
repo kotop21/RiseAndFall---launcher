@@ -1,6 +1,9 @@
 import { writeFile } from "node:fs/promises";
+
 import { pack } from "msgpackr";
+
 import { logger } from "@/lib/logger";
+
 import { getConfigPath } from "./dir";
 import type { LauncherConfig } from "./types";
 

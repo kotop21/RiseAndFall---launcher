@@ -1,10 +1,10 @@
 import type { StyleDesc } from "@gpuix/react";
 import { AnimatePresence } from "@gpuix/react";
 import {
+  Dialog as GpuixDialog,
   DialogBackdrop,
   DialogPopup,
   DialogPortal,
-  Dialog as GpuixDialog,
 } from "@gpuix/react/dialog";
 import {
   createContext,
@@ -15,7 +15,9 @@ import {
   useId,
   useRef,
 } from "react";
+
 import { X } from "@/icon";
+
 import { isLowSpecMode, safeMotion as motion } from "../motion-compat";
 import { theme } from "../theme";
 import { Button } from "./button";

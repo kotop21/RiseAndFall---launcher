@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
 import { readdir, rmdir, unlink } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
+
 import { logger } from "@/lib/logger";
+
 import { hasBackupFile, restoreBackupFile } from "./backups";
 import { readLauncherJson, writeLauncherJson } from "./launcher-storage";
 
@@ -45,7 +47,7 @@ export async function loadModsManifest(gameDir: string): Promise<ModsManifest> {
     return {
       version: typeof data.version === "string" ? data.version : "1.0.0",
       updatedAt: typeof data.updatedAt === "number" ? data.updatedAt : Date.now(),
-      mods: data.mods as Record<string, InstalledModRecord>,
+      mods: data.mods,
     };
   } catch (err) {
     logger.error("mods-storage", `Failed loading mods manifest in: ${cleanDir}`, err);

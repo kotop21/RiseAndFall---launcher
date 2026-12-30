@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
+
 import { getBaseUrl } from "@/lib/api/client";
 import {
   getResolvedDevApiUrl,
@@ -48,7 +49,7 @@ describe("Dev API: Dual URL Resolution & Fallback", () => {
       expect(getResolvedDevApiUrl()).toBe(`http://localhost:${devServer.port}`);
       expect(getBaseUrl()).toBe(`http://localhost:${devServer.port}`);
     } finally {
-      devServer.stop(true);
+      await devServer.stop(true);
     }
   });
 
@@ -70,7 +71,7 @@ describe("Dev API: Dual URL Resolution & Fallback", () => {
       expect(resolved).toBe("https://prod.example.com");
       expect(getBaseUrl()).toBe("https://prod.example.com");
     } finally {
-      devServer.stop(true);
+      await devServer.stop(true);
     }
   });
 
@@ -78,7 +79,7 @@ describe("Dev API: Dual URL Resolution & Fallback", () => {
     // Bind and immediately stop to obtain an unused closed port
     const tempServer = Bun.serve({ port: 0, fetch: () => new Response("ok") });
     const closedPort = tempServer.port;
-    tempServer.stop(true);
+    await tempServer.stop(true);
 
     process.argv = ["bun", "index.tsx"];
     process.env.DEV_API_URL = `http://127.0.0.1:${closedPort}`;
@@ -121,7 +122,7 @@ describe("Dev API: Dual URL Resolution & Fallback", () => {
       expect(resolved).toBe("https://prod.example.com");
       expect(devHit).toBe(false);
     } finally {
-      devServer.stop(true);
+      await devServer.stop(true);
     }
   });
 });

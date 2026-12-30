@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+
 import { WelcomeChoices } from "@/components/welcome";
 import { Sparkles, Wrench } from "@/icon";
 import { useTranslation } from "@/lib/lang";

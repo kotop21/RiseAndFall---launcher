@@ -1,4 +1,5 @@
 import type { FC } from "react";
+
 import { Icon, type PresetIconProps } from "./icon";
 
 export const ExternalLink: FC<PresetIconProps> = (props) => <Icon name="ExternalLink" {...props} />;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { getDevArgs, isDevMode, parseDevArgs, resetDevArgs } from "@/lib/dev/cli";
 import { hasSettingsCli } from "@/lib/settings-cli";
 import { isWindows } from "@/lib/utils/os";

@@ -1,4 +1,5 @@
 import type { StyleDesc } from "@gpuix/react";
+
 import { NavigationRoot, SegmentedNav } from "@/components/ui/elements/navigation";
 import type { GameBuildProfile } from "@/lib/config/types";
 

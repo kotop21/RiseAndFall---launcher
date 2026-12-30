@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { discordRpc } from "@/lib/discord-rpc";
 
 describe("Discord RPC: Service Lifecycle", () => {

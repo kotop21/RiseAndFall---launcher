@@ -71,11 +71,7 @@ export {
   type ToastType,
   useToast,
 } from "./elements/toast";
-export {
-  Tooltip,
-  type TooltipProps,
-  type TooltipSide,
-} from "./elements/tooltip";
+export { Tooltip, type TooltipProps, type TooltipSide } from "./elements/tooltip";
 export {
   FeatureBadgeAnchor,
   type FeatureBadgeAnchorProps,

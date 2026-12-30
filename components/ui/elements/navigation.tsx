@@ -7,7 +7,9 @@ import {
   useContext,
   useState,
 } from "react";
+
 import { safeMotion as motion } from "@/components/ui/motion-compat";
+
 import { theme } from "../theme";
 
 interface NavigationContextValue {

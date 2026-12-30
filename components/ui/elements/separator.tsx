@@ -1,4 +1,5 @@
 import type { StyleDesc } from "@gpuix/react";
+
 import { theme } from "../theme";
 
 export function Separator({

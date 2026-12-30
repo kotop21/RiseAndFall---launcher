@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
 import { hasRiseAndFallExe } from "@/lib/utils/game-files";
 import { isLinux, isMac, isWindows } from "@/lib/utils/os";
 import { getLauncherVersion } from "@/lib/utils/version";

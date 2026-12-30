@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { ensureInstallDir } from "@/lib/manager/install";
 
 describe("Install Path: ensureInstallDir", () => {

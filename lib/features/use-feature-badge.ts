@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import { useFeatures } from "./context";
 
 export interface UseFeatureBadgeOptions {

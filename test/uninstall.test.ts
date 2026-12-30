@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
 import { DEFAULT_CONFIG } from "@/lib/config/init";
 import { createDefaultProfiles } from "@/lib/config/migrate";
 import type { LauncherConfig } from "@/lib/config/types";

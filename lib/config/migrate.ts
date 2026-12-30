@@ -1,5 +1,6 @@
 import { BASELINE_2_0_0_BADGES } from "@/lib/features/baseline";
 import { logger } from "@/lib/logger";
+
 import type { GameBuildProfile, LauncherConfig } from "./types";
 
 export const CURRENT_CONFIG_VERSION = 6;

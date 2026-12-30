@@ -1,14 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const IGNORE_DIRS = new Set([
-  "node_modules",
-  ".git",
-  "dist",
-  ".turbo",
-  ".next",
-  "build",
-]);
+const IGNORE_DIRS = new Set(["node_modules", ".git", "dist", ".turbo", ".next", "build"]);
 
 function processDir(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

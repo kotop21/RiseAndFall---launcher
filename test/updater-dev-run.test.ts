@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { updateLauncher } from "@/lib/updater";
 
 describe("Updater: Dev Mode Bootstrapper Handoff", () => {

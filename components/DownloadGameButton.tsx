@@ -1,8 +1,10 @@
 import type { StyleDesc } from "@gpuix/react";
+
 import { useTooltipTrigger } from "@/components/ui/elements/tooltip";
 import { Download, RefreshCw } from "@/icon";
 import { useTranslation } from "@/lib/lang";
 import { P, Row, theme } from "@/ui";
+
 import { isLowSpecMode } from "./ui/motion-compat";
 
 interface DownloadGameButtonProps {

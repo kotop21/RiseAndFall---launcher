@@ -1,13 +1,16 @@
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+
 import { pack, unpack } from "msgpackr";
+
 import { getDevArgs, isForceWelcome } from "@/lib/dev";
 import { ALL_CURRENT_FEATURE_IDS } from "@/lib/features/generated-features";
 import { logger } from "@/lib/logger";
+
 import { getConfigPath } from "./dir";
 import {
-  CURRENT_CONFIG_VERSION,
   createDefaultProfiles,
+  CURRENT_CONFIG_VERSION,
   DEFAULT_GAME_ARG,
   migrateConfig,
 } from "./migrate";

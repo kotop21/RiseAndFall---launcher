@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+
 import { DevOverlay } from "@/components/dev";
 import { Header } from "@/components/Header";
 import { RequiredModsWatcher } from "@/components/RequiredModsDialog";
@@ -9,7 +10,8 @@ import { FeatureBadgeProvider } from "@/lib/features";
 import { LanguageProvider } from "@/lib/lang";
 import { logger } from "@/lib/logger";
 import { installationManager, useIsInstalling } from "@/lib/manager/install";
-import { DialogProvider, Flex, ToastProvider, theme, View, Views } from "@/ui";
+import { DialogProvider, Flex, theme, ToastProvider, View, Views } from "@/ui";
+
 import { InstallView } from "./views/InstallView";
 import { MainView } from "./views/MainView";
 import { SettingsView } from "./views/SettingsView";

@@ -97,14 +97,18 @@ const stripDevModulesPlugin = {
       const compDevDir = join(rootDir, "components/dev");
 
       if (
-        (target === libDevDir || target.startsWith(`${libDevDir}/`) || target.startsWith(`${libDevDir}\\`)) &&
+        (target === libDevDir ||
+          target.startsWith(`${libDevDir}/`) ||
+          target.startsWith(`${libDevDir}\\`)) &&
         !target.endsWith("prod-stub.ts")
       ) {
         return { path: devLibStub };
       }
 
       if (
-        (target === compDevDir || target.startsWith(`${compDevDir}/`) || target.startsWith(`${compDevDir}\\`)) &&
+        (target === compDevDir ||
+          target.startsWith(`${compDevDir}/`) ||
+          target.startsWith(`${compDevDir}\\`)) &&
         !target.endsWith("prod-stub.tsx")
       ) {
         return { path: devComponentsStub };

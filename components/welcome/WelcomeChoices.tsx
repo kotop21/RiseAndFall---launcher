@@ -1,4 +1,5 @@
 import { useState } from "react";
+
 import { Download, FolderCheck } from "@/icon";
 import { useTranslation } from "@/lib/lang";
 import { hasRiseAndFallExe } from "@/lib/utils/game-files";

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import { Check, Folder, RotateCcw, Trash2 } from "@/icon";
 import { getActiveProfileMeta, updateProfileInConfig } from "@/lib/config";
 import type { LauncherConfig } from "@/lib/config/types";
@@ -22,8 +23,8 @@ import {
   Label,
   Muted,
   Row,
-  Tooltip,
   theme,
+  Tooltip,
   useFileDialog,
   useToast,
 } from "@/ui";

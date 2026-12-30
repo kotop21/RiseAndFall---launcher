@@ -1,5 +1,7 @@
 import type { ChildProcess } from "node:child_process";
+
 import { logger } from "@/lib/logger";
+
 import { isProcessAlive } from "./killer";
 
 export interface ProcessDaemonResult {

@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
 import { readdir, rmdir, stat, unlink } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
+
 import { logger } from "@/lib/logger";
+
 import {
   getLauncherDir,
   getLauncherFilePath,

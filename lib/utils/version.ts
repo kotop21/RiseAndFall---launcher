@@ -1,4 +1,5 @@
 import pkg from "@/package.json";
+
 import { BUILD_VERSION } from "./version.generated";
 
 export function getLauncherVersion(): string {

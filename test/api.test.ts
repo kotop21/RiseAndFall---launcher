@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { exists, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
 import {
   API_ROUTES,
   filterCompatiblePackages,
@@ -90,7 +91,7 @@ describe("API: Manifest Fetching", () => {
       expect(pkg0?.name).toBe("Rise and Fall: Civilizations at War (Base Game)");
       expect(pkg0?.mirrors).toEqual(["https://example.com/RiseAndFall.zip"]);
     } finally {
-      server.stop(true);
+      await server.stop(true);
       if (prevApi) process.env.API_URL = prevApi;
       else delete process.env.API_URL;
     }
@@ -117,7 +118,7 @@ describe("API: Manifest Fetching", () => {
       }
       expect(threw).toBe(true);
     } finally {
-      server.stop(true);
+      await server.stop(true);
       if (prevApi) process.env.API_URL = prevApi;
       else delete process.env.API_URL;
     }
@@ -144,7 +145,7 @@ describe("API: Manifest Fetching", () => {
       }
       expect(threw).toBe(true);
     } finally {
-      server.stop(true);
+      await server.stop(true);
       if (prevApi) process.env.API_URL = prevApi;
       else delete process.env.API_URL;
     }
@@ -199,7 +200,7 @@ describe("API: Mirror Downloads & Fallback", () => {
       expect(await readFile(targetFile, "utf-8")).toBe("MIRROR_1_CONTENT");
       expect(progressUpdates).toBeGreaterThan(0);
     } finally {
-      server.stop(true);
+      await server.stop(true);
       await rm(targetFile, { force: true });
     }
   });
@@ -243,7 +244,7 @@ describe("API: Mirror Downloads & Fallback", () => {
       expect(await exists(targetFile)).toBe(true);
       expect(await readFile(targetFile, "utf-8")).toBe("MIRROR_2_CONTENT");
     } finally {
-      server.stop(true);
+      await server.stop(true);
       await rm(targetFile, { force: true });
     }
   });
@@ -272,7 +273,7 @@ describe("API: Mirror Downloads & Fallback", () => {
       expect(threw).toBe(true);
       expect(await exists(targetFile)).toBe(false);
     } finally {
-      server.stop(true);
+      await server.stop(true);
       await rm(targetFile, { force: true });
     }
   });
@@ -339,7 +340,7 @@ describe("API: Download Speed & Formatting", () => {
       expect(reportedSpeed).toBeDefined();
       expect(typeof reportedSpeed).toBe("number");
     } finally {
-      server.stop(true);
+      await server.stop(true);
       await rm(targetFile, { force: true });
     }
   });
