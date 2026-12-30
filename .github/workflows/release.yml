@@ -142,20 +142,14 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content package.json | ConvertFrom-Json).version
+          Write-Host "Ensuring Inno Setup 6.6+ via Chocolatey..."
+          choco upgrade innosetup --no-progress -y
           $isccPath = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue)?.Source
           if (-not $isccPath) {
             if (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe") {
               $isccPath = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
             } elseif (Test-Path "C:\Program Files\Inno Setup 6\ISCC.exe") {
               $isccPath = "C:\Program Files\Inno Setup 6\ISCC.exe"
-            } else {
-              Write-Host "Inno Setup not found. Installing via Chocolatey..."
-              choco install innosetup --no-progress -y
-              if (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe") {
-                $isccPath = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-              } elseif (Test-Path "C:\Program Files\Inno Setup 6\ISCC.exe") {
-                $isccPath = "C:\Program Files\Inno Setup 6\ISCC.exe"
-              }
             }
           }
 
