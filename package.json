@@ -6,11 +6,11 @@
   "version": "2.2.0",
   "scripts": {
     "dev": "bun --watch index.tsx",
-    "typecheck": "bun check --no-script",
+    "typecheck": "bun check --no-script --incremental",
     "fmt": "bun fmt --no-script",
     "fmt:check": "bun fmt --no-script --check",
     "lint:code": "bun lint --no-script --type-aware",
-    "lint": "bun check --no-script && bun lint --no-script --type-aware && bun fmt --no-script --check",
+    "lint": "bun check --no-script --incremental && bun lint --no-script --type-aware && bun fmt --no-script --check",
     "fix": "bun lint --no-script --type-aware --fix && bun fmt --no-script",
     "test": "bun test",
     "prebuild": "bun run lint && bun test",
