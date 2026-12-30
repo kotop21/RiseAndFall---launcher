@@ -120,8 +120,8 @@ bun install
 cd packages/raf-settings
 go build -ldflags="-s -w" -o raf-settings.exe .
 cd ../..
-mkdir -p dist/bin
-cp packages/raf-settings/raf-settings.exe dist/bin/
+mkdir -p dist/app/bin
+cp packages/raf-settings/raf-settings.exe dist/app/bin/
 
 # 3. Launch launcher in dev mode
 bun run dev
@@ -132,7 +132,7 @@ bun run dev
 We use Bun's built-in fast test runner (`bun:test`):
 
 ```bash
-# Run all 68+ unit tests
+# Run all unit tests
 bun test
 
 # Run a specific test file
@@ -157,9 +157,9 @@ RELEASE=1 bun run build
 This script automatically:
 
 1. Validates that Docker is running.
-2. Ensures the `@gpuix` Windows native addon is available.
-3. Generates version stamps and bundles source code with N-API glue.
-4. Runs a Debian container with Deno Canary v8 to compile `dist/raf-launcher.exe`.
+2. Ensures the `@gpuix` Windows native addon is placed in `dist/app/`.
+3. Builds Go helpers (`dist/raf-launcher.exe` bootstrapper and `dist/app/bin/raf-settings.exe`).
+4. Generates version stamps, bundles source code, and compiles `dist/app/raf-core.exe` inside Docker with Deno Canary v8.
 
 ---
 

@@ -47,7 +47,7 @@ Not affiliated with, endorsed by, or connected to Midway Games, Stainless Steel 
 - 🎮 **Automated Game Installer:** Single-click streaming installation with chunk verification and automated archive extraction.
 - 🛠️ **Native Go Settings Engine (`raf-settings.exe`):** High-speed companion CLI built in Go 1.23 that interfaces directly with the Windows Registry (`HKCU\Software\Midway Home Entertainment\Rise and Fall`) for automated sanitization, export, and import of game configurations.
 - 🧩 **Multi-Profile Management & Playtime Tracking:** 5 isolated profile slots allowing instant switching of resolution, launch arguments, and mods, paired with persistent playtime tracking and session history.
-- 🔄 **Non-Intrusive Self-Updater:** Background release polling via GitHub Releases API, unobtrusive toast notifications on new updates, and atomic binary replacement without interrupting gameplay.
+- 🔄 **Go Bootstrapper & Auto-Updater (`raf-launcher.exe`):** Lightweight native Windows bootstrapper with a binary integrity cache (`updater-state.bin`), atomic `app/` swap with rollback, native Win32 progress UI, and seamless self-updates.
 - 🐳 **Containerized Cross-Platform Build System:** Fully automated build pipeline managed by `build.py` and `Dockerfile`, allowing developers on Linux, macOS, or Windows to compile Windows binaries consistently via Docker.
 - 🎧 **Discord Rich Presence:** Real-time presence reporting game status, match state, and elapsed play duration to your Discord profile.
 
@@ -150,43 +150,46 @@ RELEASE=1 python3 build.py
 **What `build.py` does automatically:**
 
 1. Validates Docker daemon availability.
-2. Checks and fetches the `@gpuix` Windows native addon (`gpuix-native.win32-x64-msvc.node`) from npm if absent.
-3. Injects `API_URL` configuration from `.env` or process environment.
+2. Checks and fetches the `@gpuix` Windows native addon (`gpuix-native.win32-x64-msvc.node`) into `dist/app/`.
+3. Builds the Go bootstrapper (`dist/raf-launcher.exe`) and settings CLI (`dist/app/bin/raf-settings.exe`) when Go is installed.
 4. Generates version metadata via `bun run scripts/generate-version.js`.
-5. Bundles React/TS into `dist/build/` and prepends N-API runtime glue (`scripts/runtime-napi.js`).
-6. Builds the Docker builder image from `Dockerfile` and compiles `raf-launcher.exe` using Deno Canary v8.
-7. Outputs ready-to-run artifacts in `dist/`.
+5. Bundles React/TS into `dist/build/` via `scripts/build-bundle.js`.
+6. Builds the Docker builder image from `Dockerfile` and compiles `dist/app/raf-core.exe` using Deno Canary v8.
+7. Outputs ready-to-run artifacts in `dist/` (`raf-launcher.exe` + `app/`).
 
 #### Method B: Direct Host Compilation (Without Docker)
 
-If you are running on Windows and have Deno Canary installed natively:
+If you are running on Windows and have Deno Canary and Go installed natively:
 
 ```bash
-# 1. Generate version metadata
+# 1. Generate version metadata and bundle source code
 bun run scripts/generate-version.js
+bun run scripts/build-bundle.js --mode=prod
 
-# 2. Bundle source code with Bun
-bun build index.tsx --outdir dist/build --target node \
-  --external @gpuix/native-darwin-arm64 \
-  --external @gpuix/native-darwin-universal
+# 2. Build Go bootstrapper (with embedded icon) and settings CLI
+cd packages/raf-updater
+go run ./cmd/genicon -ico ../../assets/icon.ico -out rsrc_windows_amd64.syso
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -H=windowsgui" -o ../../dist/raf-launcher.exe .
+cd ../raf-settings
+mkdir -p ../../dist/app/bin
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o ../../dist/app/bin/raf-settings.exe .
+cd ../..
 
-# 3. Prepend N-API runtime glue
-cat scripts/runtime-napi.js dist/build/index.js > dist/build/bundle.js
-
-# 4. Compile standalone Windows binary via Deno (Release Mode)
+# 3. Compile standalone Windows launcher core via Deno (Release Mode)
 deno compile \
   --allow-all \
   --no-check \
-  --no-npm \
   --no-terminal \
+  --no-config \
+  --unsafely-ignore-certificate-errors \
   --target x86_64-pc-windows-msvc \
   --engine v8 \
   --icon assets/icon.ico \
-  --output dist/raf-launcher.exe \
-  dist/build/bundle.js
+  --output dist/app/raf-core.exe \
+  dist/build/index.js
 
-# 5. Copy Windows native addon
-cp node_modules/@gpuix/native-win32-x64-msvc/gpuix-native.win32-x64-msvc.node dist/
+# 4. Copy Windows native addon
+cp node_modules/@gpuix/native-win32-x64-msvc/gpuix-native.win32-x64-msvc.node dist/app/
 ```
 
 ---
@@ -198,6 +201,7 @@ cp node_modules/@gpuix/native-win32-x64-msvc/gpuix-native.win32-x64-msvc.node di
 | [`app/`](app/)                                     | Top-level application layout (`App.tsx`) and orchestrated view controllers (`MainView`, `SettingsView`, `InstallView`, `WelcomeView`). |
 | [`components/`](components/)                       | Modular, decoupled UI components partitioned by domain (`settings/`, `install/`, `main/`, `welcome/`, `ui/`, `icon/`).                 |
 | [`lib/`](lib/)                                     | Core domain services: binary updater, config persistence, process management, Windows registry client, error handling, and logger.     |
+| [`packages/raf-updater/`](packages/raf-updater/)   | Go 1.23 bootstrapper & auto-updater (`raf-launcher.exe`) with binary state cache (`updater-state.bin`) and atomic `app/` updates.      |
 | [`packages/raf-settings/`](packages/raf-settings/) | Go 1.23 CLI binary source for Windows Registry configuration export, import, and sanitization.                                         |
 | [`build.py`](build.py)                             | Python build orchestrator executed via `bun run build`. Coordinates Docker builds, N-API injection, and binary compilation.            |
 | [`Dockerfile`](Dockerfile)                         | Debian-based Docker container setup with Deno Canary v8 for cross-compiling the standalone Windows binary.                             |
